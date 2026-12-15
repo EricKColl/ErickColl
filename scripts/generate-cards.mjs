@@ -1,10 +1,10 @@
-// Generates the live telemetry panel (assets/telemetry/telemetry.svg) from the GitHub API, in the same
-// design system as the static assets, so the README depends on no third-party stats service.
+// Generates the live telemetry panel (assets/telemetry/telemetry-{dark,light}.svg) from the GitHub API,
+// in the same design system as the static assets, so the README depends on no third-party stats service.
 // Usage:  GITHUB_TOKEN=... node scripts/generate-cards.mjs
 //         node scripts/generate-cards.mjs --preview   (synthetic data → .preview/, no network)
 
 import { mkdir, writeFile } from "node:fs/promises";
-import { COLORS, FONTS, esc, round, svgDocument, screen, headerBar } from "./lib/theme.mjs";
+import { THEMES, Type, textWidth, svgDocument, panel, eyebrow, hairline, vline, r1 } from "./lib/design.mjs";
 
 const USERNAME = "EricKColl";
 const LANGS_COUNT = 6;
@@ -23,12 +23,12 @@ const LANGUAGE_COLORS = {
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const fmt = new Intl.NumberFormat("en-US");
 
-// Linguist colours are tuned for white backgrounds; lift the darkest ones so they read on the screen.
-function visible(hex) {
+// Linguist colours are tuned for white backgrounds; lift the darkest ones on the dark theme.
+function visible(hex, t) {
   const n = parseInt(hex.slice(1), 16);
   const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   const lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
-  if (lum >= 0.3) return hex;
+  if (t.name === "light" || lum >= 0.3) return hex;
   const mix = rgb.map((c) => Math.round(c + (255 - c) * 0.4));
   return `#${mix.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
@@ -116,7 +116,7 @@ function buildModel({ user, repos, languages, now }) {
     languages: [...languages]
       .sort((a, b) => b[1] - a[1])
       .slice(0, LANGS_COUNT)
-      .map(([name, size]) => ({ name, pct: (size / total) * 100, color: visible(LANGUAGE_COLORS[name] || "#8b9bb4") })),
+      .map(([name, size]) => ({ name, pct: (size / total) * 100, color: LANGUAGE_COLORS[name] || "#8b9bb4" })),
     // The profile repository itself is excluded: the bot commits to it every day.
     recent: repos
       .filter((repo) => repo.name.toLowerCase() !== owner)
@@ -145,125 +145,126 @@ function previewModel() {
 
 const syncLabel = (model) => (PREVIEW ? "PREVIEW · SYNTHETIC DATA" : `SYNCED ${model.synced} · GITHUB API`);
 
-function renderTelemetry(model) {
-  const W = 1000;
-  const top = 76;
-  const tileW = 140;
-  const tileH = 100;
-  const gap = 10;
-  const H = top + tileH * 2 + gap + 30;
-  const frame = screen(W, H);
+function fit(text, face, size, maxW) {
+  if (textWidth(text, face, size) <= maxW) return text;
+  let s = text;
+  while (s.length > 1 && textWidth(`${s}…`, face, size) > maxW) s = s.slice(0, -1);
+  return `${s}…`;
+}
 
-  const tiles = [
-    ["CONTRIBUTIONS", "last 12 months", model.contributions, COLORS.cyan],
-    ["COMMITS", "last 12 months", model.commits, COLORS.cyan],
-    ["PULL REQUESTS", "all time", model.prs, COLORS.violet],
-    ["PUBLIC REPOS", "owned · no forks", model.publicRepos, COLORS.blue],
+export function renderTelemetry(model, t) {
+  const W = 1200;
+  const PAD = 64;
+  const H = 440;
+  const type = new Type();
+  const frame = panel(t, W, H, { aura: [0.12, 0], auraSize: 0.35 });
+  let body = "";
+  body += eyebrow(type, t, { x: PAD, y: 78, label: "DEVELOPMENT TELEMETRY" });
+  body += type.run(syncLabel(model), { x: W - PAD, y: 78, size: 10.5, face: "mono", tracking: 0.18, fill: t.text3, anchor: "end" });
+  const top = 116;
+  body += hairline(t, PAD, top, W - PAD);
+
+  // Four figures, two by two.
+  const figures = [
+    [model.contributions, "CONTRIBUTIONS", "last 12 months"],
+    [model.commits, "COMMITS", "last 12 months"],
+    [model.prs, "PULL REQUESTS", "all time"],
+    [model.publicRepos, "PUBLIC REPOSITORIES", "owned · no forks"],
   ];
-  const tileSvg = tiles
-    .map(([label, sub, value, color], i) => {
-      const x = 30 + (i % 2) * (tileW + gap);
-      const y = top + Math.floor(i / 2) * (tileH + gap);
-      return `<g class="tile" style="animation-delay:${round(0.1 + i * 0.08, 2)}s">
-        <rect x="${x}" y="${y}" width="${tileW}" height="${tileH}" rx="10" fill="${COLORS.panel}" stroke="${COLORS.line}"/>
-        <path d="M${x + 14} ${y + 0.5}H${x + 46}" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
-        <text x="${x + 14}" y="${y + 25}" class="label" font-size="9.5">${label}</text>
-        <text x="${x + 14}" y="${y + 64}" font-family="${FONTS.sans}" font-size="32" font-weight="700" fill="${COLORS.text}">${fmt.format(value)}</text>
-        <text x="${x + 14}" y="${y + 85}" font-family="${FONTS.mono}" font-size="9.5" fill="${COLORS.dim}">${esc(sub)}</text>
-      </g>`;
-    })
-    .join("");
+  const fx = PAD;
+  const fw = 190;
+  figures.forEach(([value, label, sub], i) => {
+    const x = fx + (i % 2) * (fw + 20);
+    const y = top + 44 + Math.floor(i / 2) * 130;
+    body += type.run(label, { x, y, size: 10, face: "mono", tracking: 0.18, fill: t.text3 });
+    body += type.run(fmt.format(value), { x: x - 2, y: y + 52, size: 44, face: "display", gradient: [t.a1, t.a2] });
+    body += type.run(sub, { x, y: y + 78, size: 12.5, fill: t.text3 });
+  });
+  body += `<path d="M${fx} ${top + 152}H${fx + fw * 2 + 20}" stroke="${t.line}" stroke-dasharray="2 4"/>`;
 
   // Language spectrum.
-  const lx = 352;
-  const lw = 290;
-  let offset = 0;
+  const lx = 520;
+  const lw = 300;
+  body += vline(t, lx - 36, top + 28, H - 40);
+  body += type.run("LANGUAGES · PUBLIC REPOSITORIES", { x: lx, y: top + 44, size: 10, face: "mono", tracking: 0.18, fill: t.text3 });
   const totalPct = model.languages.reduce((s, l) => s + l.pct, 0) || 1;
-  const spectrum = model.languages
-    .map((lang) => {
-      const w = (lang.pct / totalPct) * lw;
-      const rect = `<rect x="${round(lx + offset, 2)}" y="${top + 20}" width="${round(Math.max(w - 2, 1), 2)}" height="10" fill="${lang.color}"/>`;
-      offset += w;
-      return rect;
-    })
-    .join("");
+  let offset = 0;
+  let spectrum = "";
+  for (const lang of model.languages) {
+    const w = (lang.pct / totalPct) * lw;
+    spectrum += `<rect x="${r1(lx + offset)}" y="${top + 62}" width="${r1(Math.max(w - 2, 1))}" height="8" fill="${visible(lang.color, t)}"/>`;
+    offset += w;
+  }
+  body += `<g clip-path="url(#spectrum)">${spectrum}</g>`;
   const max = Math.max(...model.languages.map((l) => l.pct), 1);
-  const rows = model.languages
-    .map((lang, i) => {
-      const y = top + 58 + i * 24;
-      const barW = (lang.pct / max) * 96;
-      return `<g class="tile" style="animation-delay:${round(0.3 + i * 0.06, 2)}s">
-        <circle cx="${lx + 5}" cy="${y - 4}" r="4.5" fill="${lang.color}"/>
-        <text x="${lx + 18}" y="${y}" font-family="${FONTS.mono}" font-size="11.5" fill="${COLORS.text}">${esc(lang.name)}</text>
-        <rect x="${lx + 134}" y="${y - 7}" width="96" height="5" rx="2.5" fill="${COLORS.raised}"/>
-        <rect x="${lx + 134}" y="${y - 7}" width="${round(Math.max(barW, 3), 2)}" height="5" rx="2.5" fill="${lang.color}" class="grow"/>
-        <text x="${lx + lw}" y="${y}" text-anchor="end" font-family="${FONTS.mono}" font-size="11.5" font-weight="700" fill="${COLORS.muted}">${lang.pct.toFixed(1)}%</text>
-      </g>`;
-    })
-    .join("");
+  model.languages.forEach((lang, i) => {
+    const y = top + 106 + i * 30;
+    const c = visible(lang.color, t);
+    body += `<circle cx="${lx + 4}" cy="${y - 4.5}" r="4" fill="${c}"/>`;
+    body += type.run(lang.name, { x: lx + 18, y, size: 13.5, face: "medium", fill: t.text });
+    body += `<rect x="${lx + 136}" y="${y - 7}" width="110" height="4" rx="2" fill="${t.line}"/>`;
+    body += `<rect x="${lx + 136}" y="${y - 7}" width="${r1(Math.max((lang.pct / max) * 110, 3))}" height="4" rx="2" fill="${c}" class="grow"/>`;
+    body += type.run(`${lang.pct.toFixed(1)}%`, { x: lx + lw, y, size: 12, face: "mono", fill: t.text2, anchor: "end" });
+  });
+  body += type.run("by code volume · includes coursework", { x: lx, y: H - 44, size: 11.5, fill: t.text3 });
 
   // Latest pushes.
-  const ox = 676;
-  const ops = model.recent
-    .map((repo, i) => {
-      const y = top + 34 + i * 45;
-      const name = repo.name.length > 30 ? `${repo.name.slice(0, 29)}…` : repo.name;
-      const color = visible(LANGUAGE_COLORS[repo.language] || "#8b9bb4");
-      return `<g class="tile" style="animation-delay:${round(0.5 + i * 0.08, 2)}s">
-        <text x="${ox}" y="${y}" font-family="${FONTS.mono}" font-size="11.5" font-weight="700" fill="${COLORS.text}">${esc(name)}</text>
-        <text x="${ox}" y="${y + 17}" font-family="${FONTS.mono}" font-size="10" fill="${COLORS.dim}">${shortDate(repo.pushed)}${repo.language ? "  ·  " : ""}</text>
-        ${repo.language ? `<circle cx="${ox + 72}" cy="${y + 13.5}" r="3.5" fill="${color}"/><text x="${ox + 81}" y="${y + 17}" font-family="${FONTS.mono}" font-size="10" fill="${COLORS.muted}">${esc(repo.language)}</text>` : ""}
-      </g>`;
-    })
-    .join("");
+  const ox = 880;
+  const ow = W - PAD - ox;
+  body += vline(t, ox - 36, top + 28, H - 40);
+  body += type.run("LATEST PUSHES", { x: ox, y: top + 44, size: 10, face: "mono", tracking: 0.18, fill: t.text3 });
+  model.recent.forEach((repo, i) => {
+    const y = top + 82 + i * 58;
+    body += type.run(fit(repo.name, "strong", 14.5, ow), { x: ox, y, size: 14.5, face: "strong", fill: t.text });
+    const date = shortDate(repo.pushed);
+    body += type.run(date, { x: ox, y: y + 21, size: 10.5, face: "mono", tracking: 0.12, fill: t.text3 });
+    if (repo.language) {
+      const dx = ox + textWidth(date, "mono", 10.5, 0.12) + 16;
+      body += `<circle cx="${r1(dx)}" cy="${y + 17}" r="3.5" fill="${visible(LANGUAGE_COLORS[repo.language] || "#8b9bb4", t)}"/>`;
+      body += type.run(repo.language, { x: dx + 10, y: y + 21, size: 12, fill: t.text2 });
+    }
+  });
 
   return svgDocument({
     width: W,
     height: H,
+    type,
     title: "Development telemetry",
-    desc: `${tiles.map(([label, sub, value]) => `${label} (${sub}): ${value}`).join("; ")}. Languages across all public repositories, including coursework: ${model.languages.map((l) => `${l.name} ${l.pct.toFixed(1)}%`).join(", ")}. Latest pushes: ${model.recent.map((r) => `${r.name} (${r.pushed.slice(0, 10)})`).join(", ")}. ${syncLabel(model)}.`,
-    defs: `${frame.defs}<clipPath id="spectrum"><rect x="${lx}" y="${top + 20}" width="${lw}" height="10" rx="5"/></clipPath>`,
-    style: `.tile { animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }
-      .grow { transform-box: fill-box; transform-origin: left; animation: grow 1.2s cubic-bezier(.2,.7,.2,1) .5s both; }
+    desc: `${figures.map(([value, label, sub]) => `${label.toLowerCase()} (${sub}): ${value}`).join("; ")}. Languages across all public repositories, including coursework: ${model.languages.map((l) => `${l.name} ${l.pct.toFixed(1)}%`).join(", ")}. Latest pushes: ${model.recent.map((r) => `${r.name} (${r.pushed.slice(0, 10)})`).join(", ")}. ${syncLabel(model)}.`,
+    defs: `${frame.defs}<clipPath id="spectrum"><rect x="${lx}" y="${top + 62}" width="${lw}" height="8" rx="4"/></clipPath>`,
+    style: `.grow { transform-box: fill-box; transform-origin: left; animation: grow 1.4s cubic-bezier(.2,.7,.2,1) .3s both; }
       @keyframes grow { from { transform: scaleX(0); } }`,
-    body: `${frame.body}
-${headerBar(W, { code: "ECR://TELEMETRY", title: "DEVELOPMENT TELEMETRY", right: syncLabel(model) })}
-${tileSvg}
-<rect x="${lx - 22}" y="${top}" width="1" height="${tileH * 2 + gap}" fill="${COLORS.line}"/>
-<text x="${lx}" y="${top + 8}" class="label">LANGUAGES · ALL PUBLIC REPOS</text>
-<g clip-path="url(#spectrum)"><rect x="${lx}" y="${top + 20}" width="${lw}" height="10" fill="${COLORS.raised}"/>${spectrum}</g>
-${rows}
-<text x="${lx}" y="${top + tileH * 2 + gap - 2}" font-family="${FONTS.mono}" font-size="9.5" fill="${COLORS.dim}">by code volume · includes coursework</text>
-<rect x="${ox - 22}" y="${top}" width="1" height="${tileH * 2 + gap}" fill="${COLORS.line}"/>
-<text x="${ox}" y="${top + 8}" class="label">LATEST PUSHES</text>
-${ops}`,
+    body: frame.body + body,
   });
 }
 
 // ---------------------------------------------------------------------------------------------
 
-// The panel is written only when every request succeeded, so a failed run keeps the previous
-// panel instead of publishing an error image.
+// The panels are written only when every request succeeded, so a failed run keeps the previous
+// panels instead of publishing an error image.
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
-  const write = async (file, svg) => {
-    await writeFile(new URL(file, OUT_DIR), svg);
-    console.log(`wrote ${PREVIEW ? ".preview" : "assets"}/telemetry/${file}`);
+  const writeAll = async (model) => {
+    for (const t of Object.values(THEMES)) {
+      const file = `telemetry-${t.name}.svg`;
+      await writeFile(new URL(file, OUT_DIR), renderTelemetry(model, t));
+      console.log(`wrote ${PREVIEW ? ".preview" : "assets"}/telemetry/${file}`);
+    }
   };
 
   if (PREVIEW) {
-    await write("telemetry.svg", renderTelemetry(previewModel()));
+    await writeAll(previewModel());
     return;
   }
 
   try {
     const [user, repos] = await Promise.all([fetchUser(), listOwnRepos()]);
     const languages = await fetchLanguages(repos);
-    await write("telemetry.svg", renderTelemetry(buildModel({ user, repos, languages, now: new Date() })));
+    await writeAll(buildModel({ user, repos, languages, now: new Date() }));
   } catch (error) {
     console.error(`::warning::telemetry not updated: ${error.message}`);
     process.exitCode = 1;
   }
 }
 
-await main();
+if (import.meta.url === `file://${process.argv[1]}`) await main();

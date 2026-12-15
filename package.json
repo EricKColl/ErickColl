@@ -4,6 +4,7 @@
   "description": "Build tooling for the EricKColl GitHub profile README (static SVG assets and daily telemetry cards).",
   "type": "module",
   "scripts": {
+    "build:glyphs": "node scripts/build-glyphs.mjs",
     "build:assets": "node scripts/build-assets.mjs",
     "build:cards": "node scripts/generate-cards.mjs",
     "preview:cards": "node scripts/generate-cards.mjs --preview"
@@ -12,7 +13,9 @@
     "node": ">=22"
   },
   "devDependencies": {
-    "@fontsource/michroma": "5.3.0",
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@fontsource/lexend-exa": "5.3.1",
     "devicon": "2.17.0",
     "opentype.js": "2.0.0",
     "simple-icons": "16.34.0"
