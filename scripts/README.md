@@ -3,11 +3,12 @@
 The profile README is plain Markdown; everything visual is an SVG under `assets/`, generated from code so the
 design stays consistent and editable. The style is "the Matrix": phosphor green on black, digital rain (mirrored
 katakana and digits), text that decodes on load, glitches and a CRT finish. Each panel is a self-contained terminal
-window, so it reads the same on GitHub's light and dark themes.
+window, so it reads the same on GitHub's light and dark themes. The README is made only of these panels and of
+small link buttons (`assets/matrix/chips/`); every image carries its full content in its `alt` text.
 
 | Path | Produced by | When |
 |:--|:--|:--|
-| `assets/matrix/` | `scripts/build-assets.mjs` | By hand, after editing content |
+| `assets/matrix/` (panels and `chips/` link buttons) | `scripts/build-assets.mjs` | By hand, after editing content |
 | `assets/telemetry/` | `scripts/generate-cards.mjs` | Daily by `.github/workflows/profile-cards.yml` |
 | `scripts/lib/glyphs.mjs` | `scripts/build-glyphs.mjs` (run by `build:assets`) | When the typefaces or the character set change |
 
