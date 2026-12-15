@@ -1,6 +1,6 @@
 // Builds the static SVG assets of the profile README from scripts/data/profile.mjs.
 // Usage: npm install && npm run build:assets
-// Style: "the Matrix" — phosphor green on black, digital rain, decoding text, glitches, CRT finish.
+// Style: "the Matrix" in electric blue on black, digital rain, decoding text, glitches, CRT finish.
 // Text is drawn from glyph outlines (see build-glyphs.mjs). Technology marks are the original
 // full-colour logos from Devicon (MIT), or Simple Icons (CC0) in their brand colour.
 // Every random choice comes from a seeded generator, so builds are reproducible.
@@ -112,7 +112,7 @@ const write = async (path, svg) => {
   console.log(`wrote ${path} (${(Buffer.byteLength(svg) / 1024).toFixed(1)} KB)`);
 };
 
-// Box with phosphor corner brackets.
+// Box with glowing corner brackets.
 function box(x, y, w, h, { fill = M.panel2, opacity = 0.85, corner = 9, stroke = M.line2, accent = M.g } = {}) {
   const c = corner;
   const brackets = [
