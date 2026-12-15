@@ -16,7 +16,6 @@
 <rect x=".5" y=".5" width="1199" height="339" rx="14" fill="url(#crt-bg)"/>
 <rect x=".5" y=".5" width="1199" height="44" rx="14" fill="#030A1C" clip-path="url(#crt-clip)"/>
 <path d="M0 44.5H1200" stroke="#1C4A9C"/>
-<circle cx="24" cy="22" r="5" fill="#FF2E55" fill-opacity=".85"/><circle cx="42" cy="22" r="5" fill="#FFC21A" fill-opacity=".85"/><circle cx="60" cy="22" r="5" fill="#33AFFF" fill-opacity=".85"/>
 <g><g transform="translate(553.6 27) scale(0.013)" fill="#357AD1"><use href="#stm-7e"/><use href="#stm-2f" x="660"/><use href="#stm-2014" x="1980"/><use href="#stm-6c" x="3300"/><use href="#stm-6f" x="3960"/><use href="#stm-67" x="4620"/><use href="#stm-6f" x="5280"/><use href="#stm-75" x="5940"/><use href="#stm-74" x="6600"/></g></g>
 <g><circle cx="1008.3" cy="22.9" r="4" fill="#357AD1" class="blink" filter="url(#glow-soft)"/>
 <g><g transform="translate(1020.3 27) scale(0.012)" fill="#357AD1"><use href="#stm-45"/><use href="#stm-4e" x="700"/><use href="#stm-44" x="1400"/><use href="#stm-4f" x="2800"/><use href="#stm-46" x="3500"/><use href="#stm-54" x="4900"/><use href="#stm-52" x="5600"/><use href="#stm-41" x="6300"/><use href="#stm-4e" x="7000"/><use href="#stm-53" x="7700"/><use href="#stm-4d" x="8400"/><use href="#stm-49" x="9100"/><use href="#stm-53" x="9800"/><use href="#stm-53" x="10500"/><use href="#stm-49" x="11200"/><use href="#stm-4f" x="11900"/><use href="#stm-4e" x="12600"/></g></g></g>

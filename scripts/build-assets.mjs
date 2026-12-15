@@ -288,6 +288,9 @@ ${term.front}`;
 function cta({ label, detail, primary }, i) {
   const w = 380;
   const h = 84;
+  // Drawn at 380 × 84 inside a transparent gutter, so three buttons fill a row at 33.26 % each.
+  const ow = Math.round(chipPercents(3).item * UNIT);
+  const oh = Math.round((h * ow) / (w + 12));
   const type = new Type();
   const r = rain(type, { w, h, size: 11, colW: 13, seed: 40 + i, density: 0.7, minLen: 4, maxLen: 9, speed: [3, 7], opacity: primary ? 0.32 : 0.2, id: "cr" });
   const defs = `<clipPath id="cta-clip"><rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="6"/></clipPath>
@@ -301,7 +304,11 @@ ${type.run(">_", { x: 42, y: 49, size: 20, face: "display", fill: M.g, anchor: "
 ${type.run(label.toUpperCase(), { x: 86, y: 42, size: 19, face: "display", tracking: 0.08, fill: M.hi })}
 ${type.run(detail, { x: 86, y: 64, size: 13.5, face: "term", fill: M.text3 })}
 ${type.run("↗", { x: w - 26, y: 50, size: 22, face: "display", fill: primary ? M.g : M.text3, anchor: "end" })}`;
-  return svgDocument({ width: w, height: h, type, defs, style: r.style, body, title: `${label} — ${detail}`, desc: `Open ${label}` });
+  const k = (ow - 12) / w;
+  return svgDocument({
+    width: ow, height: oh, type, defs, style: r.style, title: `${label} — ${detail}`, desc: `Open ${label}`,
+    body: `<g transform="translate(6 ${r2((oh - h * k) / 2)}) scale(${r2(k * 1000) / 1000})">${body}</g>`,
+  });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -778,30 +785,41 @@ function aiPanel() {
 // ---------------------------------------------------------------------------------------------
 // Link chips: small terminal buttons, all rendered at the same height in the README.
 
-function chipWidth(label, { head = false, sub } = {}) {
-  const tw = textWidth(label.toUpperCase(), head ? "display" : "term", 15, head ? 0.06 : 0.1);
-  const sw = sub ? textWidth(sub, "term", 13) + 14 : 0;
-  return Math.ceil(tw + sw + (head ? 40 : 62));
+// Link buttons. In the README each row of buttons is sized in percent of the page width and
+// fills it exactly, so every button is drawn on a viewBox of `pct × UNIT` and carries its own
+// transparent gutter; all of them share one height, so rows line up with the panels above.
+const UNIT = 12;
+const CHIP_H = 56;
+
+function chipPercents(n, { head = false } = {}) {
+  // Slightly under 100 % in total, so rounding never wraps the last button.
+  return head ? { head: 20, item: Math.floor((79.8 / n) * 100) / 100 } : { item: Math.floor((99.8 / n) * 100) / 100 };
 }
 
-function chip(label, { head = false, sub, width } = {}) {
+function chip(label, { head = false, sub, pct }) {
   const type = new Type();
-  const h = 44;
+  const w = Math.round(pct * UNIT);
+  const g = 5;
+  const top = 6;
+  const iw = w - g * 2;
+  const ih = CHIP_H - top * 2;
+  const by = top + 28;
   const size = 15;
   const text = label.toUpperCase();
   const tw = textWidth(text, head ? "display" : "term", size, head ? 0.06 : 0.1);
-  const sw = sub ? textWidth(sub, "term", 13) + 14 : 0;
-  const w = width ?? Math.ceil(tw + sw + (head ? 40 : 62));
+  const sw = sub ? textWidth(sub, "medium", 13.5) + 12 : 0;
+  if (!head && 30 + tw + sw + 30 > iw) throw new Error(`"${label} ${sub ?? ""}" does not fit its button`);
   const body = head
-    ? `<rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" fill="${M.g}" fill-opacity=".14" stroke="${M.g}"/>
-${type.run(text, { x: w / 2, y: 28, size, face: "display", tracking: 0.06, fill: M.hi, anchor: "middle" })}`
-    : `<rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" fill="${M.panel}" stroke="${M.line2}"/>
-<path d="M0 8V0H8M${w - 8} ${h}H${w}V${h - 8}" stroke="${M.g}" stroke-width="1.6"/>
-${type.run(">", { x: 14, y: 28, size, face: "term", fill: M.g })}
-${type.run(text, { x: 30, y: 28, size, face: "term", tracking: 0.1, fill: M.text })}
-${sub ? type.run(sub, { x: 30 + tw + 14, y: 28, size: 13, face: "term", fill: M.text3 }) : ""}
-${type.run("↗", { x: w - 12, y: 28, size, face: "term", fill: M.g, anchor: "end" })}`;
-  return svgDocument({ width: w, height: h, type, body, title: label, desc: sub ? `${label} — ${sub}` : label });
+    ? `<rect x="${g + 0.5}" y="${top + 0.5}" width="${iw - 1}" height="${ih - 1}" fill="${M.panel2}" stroke="${M.g}"/>
+<rect x="${g + 0.5}" y="${top + 0.5}" width="${iw - 1}" height="${ih - 1}" fill="${M.g}" fill-opacity=".16"/>
+${type.run(text, { x: w / 2, y: by, size, face: "display", tracking: 0.06, fill: M.hi, anchor: "middle" })}`
+    : `<rect x="${g + 0.5}" y="${top + 0.5}" width="${iw - 1}" height="${ih - 1}" fill="${M.panel}" stroke="${M.line2}"/>
+<path d="M${g} ${top + 8}V${top}H${g + 8}M${w - g - 8} ${CHIP_H - top}H${w - g}V${CHIP_H - top - 8}" stroke="${M.g}" stroke-width="1.6"/>
+${type.run(">", { x: g + 14, y: by, size, face: "term", fill: M.g })}
+${type.run(text, { x: g + 30, y: by, size, face: "term", tracking: 0.1, fill: M.hi })}
+${sub ? type.run(sub, { x: g + 30 + tw + 12, y: by, size: 13.5, face: "medium", fill: M.text2 }) : ""}
+${type.run("↗", { x: w - g - 14, y: by, size, face: "term", fill: M.g, anchor: "end" })}`;
+  return svgDocument({ width: w, height: CHIP_H, type, body, title: label, desc: sub ? `${label} — ${sub}` : label });
 }
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -809,18 +827,18 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g
 function chips() {
   const out = {};
   for (const [product, links] of Object.entries(PRODUCT_LINKS)) {
-    for (const [label] of links) out[`chips/${product}-${slug(label)}`] = () => chip(label);
+    const { item } = chipPercents(links.length);
+    for (const [label] of links) out[`links/${product}-${slug(label)}`] = () => chip(label, { pct: item });
   }
-  // One width for every line label and one for every iteration, so the rows form a grid.
-  const headW = Math.max(...[...LINES, ...OTHER_PROJECTS].map((l) => chipWidth(l.name, { head: true })));
-  const stepW = Math.max(...LINES.flatMap((l) => l.steps.map((s) => chipWidth(s.p, { sub: s.title }))));
   for (const line of LINES) {
-    out[`chips/${line.slug}`] = () => chip(line.name, { head: true, width: headW });
-    for (const s of line.steps) out[`chips/${line.slug}-${s.p.toLowerCase()}`] = () => chip(s.p, { sub: s.title, width: stepW });
+    const { head, item } = chipPercents(line.steps.length, { head: true });
+    out[`links/${line.slug}`] = () => chip(line.name, { head: true, pct: head });
+    for (const s of line.steps) out[`links/${line.slug}-${s.p.toLowerCase()}`] = () => chip(s.p, { sub: s.title, pct: item });
   }
   for (const p of OTHER_PROJECTS) {
-    out[`chips/${slug(p.name)}`] = () => chip(p.name, { head: true, width: headW });
-    for (const [label] of p.links) out[`chips/${slug(p.name)}-${slug(label)}`] = () => chip(label);
+    const { head, item } = chipPercents(p.links.length, { head: true });
+    out[`links/${slug(p.name)}`] = () => chip(p.name, { head: true, pct: head });
+    for (const [label] of p.links) out[`links/${slug(p.name)}-${slug(label)}`] = () => chip(label, { pct: item });
   }
   return out;
 }
