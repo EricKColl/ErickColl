@@ -1,4 +1,4 @@
-// Generates the live telemetry panel (assets/telemetry/telemetry.svg) from the GitHub API, in the same
+// Generates the live telemetry panel (assets/telemetry/feed.svg) from the GitHub API, in the same
 // design system as the static assets, so the README depends on no third-party stats service.
 // Usage:  GITHUB_TOKEN=... node scripts/generate-cards.mjs
 //         node scripts/generate-cards.mjs --preview   (synthetic data → .preview/, no network)
@@ -190,7 +190,7 @@ export function renderTelemetry(model) {
     const cells = 16;
     const lit = Math.max(1, Math.round((lang.pct / max) * cells));
     body += `<rect x="${lx}" y="${y - 10}" width="9" height="9" fill="${c}"/>`;
-    body += type.run(lang.name, { x: lx + 20, y, size: 15, face: "term", fill: M.text });
+    body += type.run(lang.name, { x: lx + 20, y, size: 15, face: "medium", fill: M.text });
     let bar = "";
     for (let k = 0; k < cells; k++) bar += `<rect x="${lx + 128 + k * 8}" y="${y - 10}" width="6" height="10" fill="${k < lit ? M.g : M.dim}"${k < lit ? "" : ' fill-opacity=".6"'}/>`;
     body += `<g class="grow" style="animation-delay:${(0.2 + i * 0.12).toFixed(2)}s">${bar}</g>`;
@@ -233,8 +233,8 @@ export function renderTelemetry(model) {
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
   const writeAll = async (model) => {
-    await writeFile(new URL("telemetry.svg", OUT_DIR), renderTelemetry(model));
-    console.log(`wrote ${PREVIEW ? ".preview" : "assets"}/telemetry/telemetry.svg`);
+    await writeFile(new URL("feed.svg", OUT_DIR), renderTelemetry(model));
+    console.log(`wrote ${PREVIEW ? ".preview" : "assets"}/telemetry/feed.svg`);
   };
 
   if (PREVIEW) {

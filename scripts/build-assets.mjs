@@ -35,9 +35,10 @@ const luminance = (hex) => {
 function legible(hex) {
   const lum = luminance(hex);
   if (lum < 0.12) return M.text;
-  if (lum < 0.3) {
+  if (lum < 0.42) {
     const n = parseInt(hex.replace("#", ""), 16);
-    return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c + (255 - c) * 0.45).toString(16).padStart(2, "0")).join("")}`;
+    const mix = lum < 0.25 ? 0.62 : 0.45;
+    return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c + (255 - c) * mix).toString(16).padStart(2, "0")).join("")}`;
   }
   return hex.startsWith("#") ? hex : `#${hex}`;
 }
@@ -49,7 +50,7 @@ function devicon(slug, x, y, size, { bold = 0 } = {}) {
     const raw = readFileSync(new URL(`${slug}.svg`, DEVICON_DIR), "utf8");
     const viewBox = raw.match(/viewBox="([^"]+)"/)[1];
     let inner = raw.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
-    inner = inner.replace(/#([0-9a-fA-F]{6})\b/g, (m, hex) => (luminance(hex) < 0.3 ? legible(hex) : m));
+    inner = inner.replace(/#([0-9a-fA-F]{6})\b/g, (m, hex) => (luminance(hex) < 0.42 ? legible(hex) : m));
     if (bold) {
       const stroke = inner.match(/fill="(#[0-9a-fA-F]{6})"/)?.[1] ?? M.text;
       inner = `<g stroke="${stroke}" stroke-width="${bold}" stroke-linejoin="round">${inner}</g>`;
@@ -65,8 +66,9 @@ function devicon(slug, x, y, size, { bold = 0 } = {}) {
   return `<svg x="${r1(x)}" y="${r1(y)}" width="${size}" height="${size}" viewBox="${viewBox}">${scoped}</svg>`;
 }
 
-function monogram(type, text, x, y, size, color) {
-  const c = color === "theme" ? M.text : color;
+// Generic marks (no official logo) are drawn in the theme's blue.
+function monogram(type, text, x, y, size) {
+  const c = M.g;
   const fs = text.length > 2 ? size * 0.36 : size * 0.46;
   return `<g><rect x="${r1(x + 0.5)}" y="${r1(y + 0.5)}" width="${size - 1}" height="${size - 1}" rx="${r1(size * 0.18)}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-opacity=".75"/>
 ${type.run(text, { x: x + size / 2, y: y + size / 2 + fs * 0.36, size: fs, face: "code", fill: c, anchor: "middle" })}</g>`;
@@ -81,26 +83,43 @@ function techMark(type, key, x, y, size) {
     if (!icon) throw new Error(`Unknown Simple Icons slug: ${spec.si}`);
     return `<path transform="translate(${r1(x)} ${r1(y)}) scale(${r2(size / 24)})" fill="${legible(icon.hex)}" d="${trim(icon.path)}"/>`;
   }
-  return monogram(type, spec.mono, x, y, size, spec.color);
+  return monogram(type, spec.mono, x, y, size);
+}
+
+// Every logo sits on the same small plate, so dark and light marks read equally well.
+function plate(x, y, size) {
+  const p = size * 0.32;
+  return `<rect x="${r1(x - p)}" y="${r1(y - p)}" width="${r1(size + p * 2)}" height="${r1(size + p * 2)}" rx="${r1(size * 0.3)}" fill="#0E2248" fill-opacity=".9" stroke="${M.line2}" stroke-opacity=".8"/>`;
+}
+
+function mark(type, key, x, y, size) {
+  return plate(x, y, size) + techMark(type, key, x, y, size);
 }
 
 // Logo + name, flowed into rows. Live items get a "running" light, learning items are dimmed.
-function techRow(type, items, x0, y0, maxW, { size = 20, font = 15, gap = 28, rowH = 40 } = {}) {
+// Logo + name. With `cols`, items sit in a fixed grid so every column lines up; otherwise they flow.
+function techRow(type, items, x0, y0, maxW, { size = 20, font = 14.5, gap = 28, rowH = 42, cols } = {}) {
   let x = x0;
   let y = y0;
   let out = "";
-  for (const [label, key, tier] of items) {
-    const w = size + 10 + textWidth(label, "term", font) + (tier === "live" ? 16 : 0);
-    if (x > x0 && x + w > x0 + maxW) {
+  const cell = cols ? maxW / cols : 0;
+  for (const [i, [label, key, tier]] of items.entries()) {
+    const inset = size * 0.32;
+    const w = inset + size + 18 + textWidth(label, "medium", font) + (tier === "live" ? 16 : 0);
+    if (cols) {
+      if (w > cell - 6) throw new Error(`"${label}" does not fit a ${Math.round(cell)}px grid cell`);
+      x = x0 + (i % cols) * cell;
+      y = y0 + Math.floor(i / cols) * rowH;
+    } else if (x > x0 && x + w > x0 + maxW) {
       x = x0;
       y += rowH;
     }
     const dim = tier === "learn";
-    out += `<g${dim ? ' opacity=".42"' : ""}>${techMark(type, key ?? label, x, y - size + 4, size)}
-      ${type.run(label, { x: x + size + 10, y, size: font, face: "term", fill: dim ? M.text3 : M.text })}
+    out += `<g${dim ? ' opacity=".42"' : ""}>${mark(type, key ?? label, x + inset, y - size + 4, size)}
+      ${type.run(label, { x: x + inset + size + 18, y, size: font, face: "medium", fill: dim ? M.text3 : M.text })}
       ${tier === "live" ? `<circle cx="${r1(x + w - 4)}" cy="${r1(y - font * 0.34)}" r="3.2" fill="${M.g}" filter="url(#glow-soft)" class="pulse"/>` : ""}
-      ${dim ? `<path d="M${r1(x + size + 10)} ${r1(y + 7)}H${r1(x + w)}" stroke="${M.text3}" stroke-dasharray="2 3"/>` : ""}</g>`;
-    x += w + gap;
+      ${dim ? `<path d="M${r1(x + inset + size + 18)} ${r1(y + 7)}H${r1(x + w)}" stroke="${M.text3}" stroke-dasharray="2 3"/>` : ""}</g>`;
+    if (!cols) x += w + gap;
   }
   return { svg: out, height: y - y0 + rowH };
 }
@@ -205,11 +224,11 @@ function hero() {
 
   const tag = "[ ACCESS GRANTED · IDENTITY DECRYPTED ]";
   const lines = [
-    [{ t: "> ", fill: M.g }, { t: PROFILE.role, fill: M.hi }],
-    [{ t: "> ", fill: M.g }, { t: "Final semester · Web Application Development (DAW) · UOC", fill: M.text }],
-    [{ t: "> ", fill: M.g }, { t: `Girona, Catalunya · ${PROFILE.coordinates}`, fill: M.text2 }],
+    [{ t: "> ", fill: M.g, face: "term" }, { t: PROFILE.role, fill: M.hi, face: "strong" }],
+    [{ t: "> ", fill: M.g, face: "term" }, { t: "Final semester · Web Application Development (DAW) · UOC", fill: M.text, face: "body" }],
+    [{ t: "> ", fill: M.g, face: "term" }, { t: `Girona, Catalunya · ${PROFILE.coordinates}`, fill: M.text2, face: "body" }],
   ];
-  const info = lines.map((segs, i) => type.run(segs, { x: PAD, y: 372 + i * 32, size: i ? 18 : 23, face: "term", cls: "rise", style: `animation-delay:${r2(2.1 + i * 0.15)}s` })).join("");
+  const info = lines.map((segs, i) => type.run(segs, { x: PAD, y: 372 + i * 32, size: i ? 18 : 23, cls: "rise", style: `animation-delay:${r2(2.1 + i * 0.15)}s` })).join("");
 
   const pillLabel = PROFILE.status;
   const pw = textWidth(pillLabel, "term", 15, 0.2) + 54;
@@ -217,7 +236,7 @@ function hero() {
     <rect x="${PAD + 0.5}" y="474.5" width="${r1(pw)}" height="36" fill="${M.g}" fill-opacity=".1" stroke="${M.g}" filter="url(#glow-soft)"/>
     <circle cx="${PAD + 18}" cy="492.5" r="4.5" fill="${M.g}" class="blink" filter="url(#glow)"/>
     ${type.run(pillLabel, { x: PAD + 32, y: 498, size: 15, face: "term", tracking: 0.2, fill: M.g })}</g>
-    ${type.run("Disponible para prácticas DAW · fechas por concretar", { x: PAD + pw + 18, y: 498, size: 14, face: "term", fill: M.text3, cls: "rise", style: "animation-delay:2.8s" })}`;
+    ${type.run("Disponible para prácticas DAW · fechas por concretar", { x: PAD + pw + 20, y: 498, size: 14.5, face: "body", fill: M.text3, cls: "rise", style: "animation-delay:2.8s" })}`;
 
   // Figures.
   const top = 548;
@@ -297,8 +316,8 @@ function archFlow(type, flow, edges, x, y, w, seed) {
     out += `${box(x, top, w, h)}
       ${type.run(`[${node.tag}]`, { x: x + 22, y: top + 28, size: 12, face: "term", tracking: 0.16, fill: M.g })}
       ${type.run(`0${i + 1}`, { x: x + w - 20, y: top + 28, size: 12, face: "term", fill: M.text3, anchor: "end" })}
-      ${type.run(node.title, { x: x + 22, y: top + 54, size: 18, face: "display", fill: M.hi })}
-      ${type.run(node.line, { x: x + 22, y: top + 74, size: 13.5, face: "term", fill: M.text3 })}`;
+      ${type.run(node.title, { x: x + 22, y: top + 54, size: 17.5, face: "strong", fill: M.hi })}
+      ${type.run(node.line, { x: x + 22, y: top + 74, size: 13.5, face: "body", fill: M.text2 })}`;
     if (i < flow.length - 1) {
       const cx = x + 46;
       const y1 = top + h;
@@ -322,18 +341,17 @@ function featured(mod, n) {
 
   body += prompt(type, { x: PAD, y: 98, index: mod.index, label: "FLAGSHIP PRODUCT · RUNNING IN PRODUCTION", w: W - PAD * 2 });
   body += decode(type, mod.name.toUpperCase(), { x: PAD - 3, y: 168, size: 54, start: 0.3, seed: 31 + n, filter: "glow-strong" });
-  body += type.run([{ t: "> ", fill: M.g }, { t: mod.kind, fill: M.text }], { x: PAD, y: 206, size: 19, face: "term" });
+  body += type.run([{ t: "> ", fill: M.g, face: "term" }, { t: mod.kind, fill: M.text, face: "medium" }], { x: PAD, y: 206, size: 19 });
 
   let y = 254;
-  for (const line of wrap(mod.summary, "term", 16.5, colLW)) {
-    body += type.run(line, { x: colL, y, size: 16.5, face: "term", fill: M.text2 });
-    y += 26;
-  }
+  const sum = paragraph(type, mod.summary, colL, y, colLW, { size: 16, lh: 26, fill: M.text });
+  body += sum.svg;
+  y = sum.bottom + 26;
   y += 26;
   body += prompt(type, { x: colL, y, label: "KEY SYSTEMS" });
   y += 34;
   for (const s of mod.systems) {
-    body += type.run([{ t: "[+] ", fill: M.g }, { t: s, fill: M.text }], { x: colL, y, size: 15.5, face: "term" });
+    body += type.run([{ t: "[+] ", fill: M.g, face: "term" }, { t: s, fill: M.text, face: "body" }], { x: colL, y, size: 15.5 });
     y += 30;
   }
   const leftBottom = y;
@@ -342,23 +360,24 @@ function featured(mod, n) {
   const arch = archFlow(type, mod.flow, mod.edges, colR, 274, colRW, n);
   body += arch.svg;
   let rightBottom = 274 + arch.height;
-  if (mod.extras) {
-    const ey = rightBottom + 30;
-    const k = mod.extras.length;
-    const gap = 12;
-    const cw = (colRW - gap * (k - 1)) / k;
-    body += `<path d="M${colR + 46} ${rightBottom}V${ey}" stroke="${M.line2}" stroke-dasharray="2 4"/>`;
-    mod.extras.forEach((e, i) => {
-      const x = colR + i * (cw + gap);
-      body += `<rect x="${r1(x) + 0.5}" y="${ey + 0.5}" width="${r1(cw) - 1}" height="99" fill="${M.bg}" fill-opacity=".7" stroke="${M.line2}" stroke-dasharray="4 3"/>
-        ${type.run(e.tag, { x: x + 14, y: ey + 24, size: 11, face: "term", tracking: 0.14, fill: M.text3 })}
-        ${type.run(e.title, { x: x + 14, y: ey + 48, size: 15, face: "display", fill: M.hi })}`;
-      wrap(e.line, "term", 13, cw - 26).forEach((l, j) => (body += type.run(l, { x: x + 14, y: ey + 70 + j * 17, size: 13, face: "term", fill: M.text3 })));
-    });
-    rightBottom = ey + 100;
-  }
-
   let top = Math.max(leftBottom, rightBottom) + 26;
+  // Optional modules: a full-width row of dashed cards under both columns.
+  if (mod.extras) {
+    top += 8;
+    body += prompt(type, { x: PAD, y: top, label: "OPTIONAL MODULES · LOADED ON DEMAND", w: W - PAD * 2 });
+    const ey = top + 22;
+    const k = mod.extras.length;
+    const gap = 16;
+    const cw = (W - PAD * 2 - gap * (k - 1)) / k;
+    mod.extras.forEach((e, i) => {
+      const x = PAD + i * (cw + gap);
+      body += `<rect x="${r1(x) + 0.5}" y="${ey + 0.5}" width="${r1(cw) - 1}" height="79" fill="${M.bg}" fill-opacity=".75" stroke="${M.line2}" stroke-dasharray="4 3"/>
+        ${type.run(e.tag, { x: x + 20, y: ey + 28, size: 11.5, face: "term", tracking: 0.16, fill: M.g })}
+        ${type.run(e.title, { x: x + 20, y: ey + 56, size: 16, face: "strong", fill: M.hi })}
+        ${type.run(e.line, { x: x + cw - 20, y: ey + 56, size: 13.5, face: "body", fill: M.text2, anchor: "end" })}`;
+    });
+    top = ey + 80 + 26;
+  }
   const cell = (W - PAD * 2 - 3 * 16) / 4;
   const numeric = /^\d/.test(mod.metrics[0][0]);
   mod.metrics.forEach(([value, label], i) => {
@@ -369,7 +388,7 @@ function featured(mod, n) {
   });
   top += 128;
   body += prompt(type, { x: PAD, y: top, label: "BUILT WITH", w: W - PAD * 2 });
-  const row = techRow(type, mod.stack, PAD, top + 44, W - PAD * 2, { gap: 26 });
+  const row = techRow(type, mod.stack, PAD, top + 46, W - PAD * 2, { cols: 5 });
   body += row.svg;
   const H = Math.round(top + 26 + row.height + 16);
 
@@ -396,7 +415,7 @@ function productLines() {
   const releases = LINES.reduce((a, l) => a + l.steps.length, 0);
   body += prompt(type, { x: PAD, y: 98, label: "TEAM PRODUCT LINES · UOC", w: W - PAD * 2 });
   body += decode(type, "BUILT IN ITERATIONS", { x: PAD - 2, y: 158, size: 40, start: 0.3, seed: 61, filter: "glow-strong" });
-  body += type.run([{ t: "> ", fill: M.g }, { t: "every line grew delivery by delivery; every delivery is its own repository", fill: M.text2 }], { x: PAD, y: 192, size: 16.5, face: "term" });
+  body += type.run([{ t: "> ", fill: M.g, face: "term" }, { t: "Every line grew delivery by delivery, and every delivery is its own repository.", fill: M.text, face: "body" }], { x: PAD, y: 192, size: 16.5 });
 
   const trackX = 482;
   const slot = (W - PAD - trackX) / 4;
@@ -406,9 +425,9 @@ function productLines() {
     body += `<path d="M${PAD} ${y0 + 0.5}H${W - PAD}" stroke="${M.line}"/>`;
     body += type.run(`[0${li + 1}]`, { x: PAD, y: y0 + 46, size: 14, face: "term", fill: M.g });
     body += type.run(line.name.toUpperCase(), { x: PAD + 50, y: y0 + 48, size: 23, face: "display", fill: M.hi, cls: "glowtxt" });
-    body += type.run(line.kind, { x: PAD + 50, y: y0 + 74, size: 13.5, face: "term", fill: M.text2 });
+    body += type.run(line.kind, { x: PAD + 50, y: y0 + 74, size: 14, face: "body", fill: M.text });
     body += type.run(line.context, { x: PAD + 50, y: y0 + 98, size: 11.5, face: "term", tracking: 0.08, fill: M.text3 });
-    line.icons.forEach((k, i) => (body += techMark(type, k, PAD + 50 + i * 32, y0 + 114, 20)));
+    line.icons.forEach((k, i) => (body += mark(type, k, PAD + 50 + 6.4 + i * 38, y0 + 116, 20)));
 
     const ty = y0 + 54;
     const n = line.steps.length;
@@ -423,8 +442,8 @@ function productLines() {
         ? `<rect x="${x - 7}" y="${ty - 7}" width="14" height="14" fill="${M.g}" filter="url(#glow-strong)" class="pulse"/>`
         : `<rect x="${x - 5.5}" y="${ty - 5.5}" width="11" height="11" fill="${M.bg}" stroke="${M.g}" stroke-width="1.4"/>`;
       body += type.run(s.p, { x: x - 7, y: ty - 20, size: 13, face: "term", tracking: 0.1, fill: last ? M.g : M.text3 });
-      body += type.run(s.title, { x: x - 7, y: ty + 36, size: 14, face: "display", fill: last ? M.hi : M.text });
-      body += type.run(s.line, { x: x - 7, y: ty + 58, size: 11.5, face: "term", fill: M.text3 });
+      body += type.run(s.title, { x: x - 7, y: ty + 36, size: 15, face: "strong", fill: last ? M.hi : M.text });
+      body += type.run(s.line, { x: x - 7, y: ty + 58, size: 12.5, face: "body", fill: M.text2 });
     });
     y0 += rowH;
   });
@@ -458,7 +477,7 @@ function stackPanel() {
   const itemsX = 330;
   STACK.forEach((group, gi) => {
     body += `<path d="M${PAD} ${y + 0.5}H${W - PAD}" stroke="${M.line}"/>`;
-    const row = techRow(type, group.items, itemsX, y + 42, W - PAD - itemsX, { gap: 26, rowH: 40 });
+    const row = techRow(type, group.items, itemsX, y + 42, W - PAD - itemsX, { cols: 4, rowH: 42 });
     body += type.run(`0${gi + 1}`, { x: PAD, y: y + 42, size: 13, face: "term", fill: M.g });
     body += type.run(group.layer.toUpperCase(), { x: PAD + 34, y: y + 42, size: 15, face: "display", fill: M.hi });
     body += type.run(`${group.items.length} modules loaded`, { x: PAD + 34, y: y + 64, size: 12.5, face: "term", fill: M.text3 });
@@ -500,7 +519,7 @@ function pathPanel() {
       : `<rect x="${x - 6}" y="${ty - 6}" width="12" height="12" fill="${M.g}" filter="url(#glow)"/>`;
     body += type.run(`HOP ${p.index}`, { x: x - 8, y: ty - 26, size: 12.5, face: "term", tracking: 0.14, fill: next ? M.g : M.text3 });
     body += type.run(p.title.toUpperCase(), { x: x - 8, y: ty + 50, size: 21, face: "display", fill: M.hi, cls: "glowtxt" });
-    p.lines.forEach((l, j) => (body += type.run(l, { x: x - 8, y: ty + 80 + j * 24, size: 14, face: "term", fill: j ? M.text3 : M.text2 })));
+    p.lines.forEach((l, j) => (body += type.run(l, { x: x - 8, y: ty + 80 + j * 24, size: 14.5, face: "body", fill: j ? M.text2 : M.text })));
   });
   const term = terminal(type, W, H, { title: "~/path — traceroute erick-coll", status: "4 HOPS" });
   const fx = crt(W, H);
@@ -533,8 +552,8 @@ function signature() {
 ${term.back}
 <g clip-path="url(#crt-clip)">${bg.svg}<rect y="${term.top}" width="${W}" height="${H - term.top}" fill="url(#sig-plate)"/></g>
 ${type.run(segs, { x: cx, y: 140, size: 24, face: "display", tracking: 0.06, anchor: "middle", cls: "glowtxt" })}
-${type.run("Discipline builds consistency. Consistency builds skill. Skill builds value.", { x: cx, y: 186, size: 17, face: "term", fill: M.text2, anchor: "middle" })}
-${type.run("Building my path through discipline, technology and continuous growth.", { x: cx, y: 216, size: 17, face: "term", fill: M.text, anchor: "middle" })}
+${type.run("Discipline builds consistency. Consistency builds skill. Skill builds value.", { x: cx, y: 188, size: 17, face: "body", fill: M.text2, anchor: "middle" })}
+${type.run("Building my path through discipline, technology and continuous growth.", { x: cx, y: 218, size: 18, face: "medium", fill: M.hi, anchor: "middle" })}
 ${typed(type, [{ t: "> follow the white rabbit", fill: M.g }], { x: cx - textWidth("> follow the white rabbit", "term", 16) / 2, y: 274, size: 16, id: "rabbit", begin: 0.6, perChar: 0.07 })}
 ${fx.body}
 ${term.front}`;
@@ -561,10 +580,26 @@ function shell(type, H, { title, status, statusColor, seed, body, style = "", de
   });
 }
 
-function paragraph(type, text, x, y, width, { size = 16, lh = 26, fill = M.text2 } = {}) {
+// Justified paragraph in the reading face: every line but the last fills the column exactly.
+function paragraph(type, text, x, y, width, { size = 16, lh = 26, fill = M.text2, face = "body", justify = true } = {}) {
   let out = "";
-  const lines = wrap(text, "term", size, width);
-  lines.forEach((l, i) => (out += type.run(l, { x, y: y + i * lh, size, face: "term", fill })));
+  const lines = wrap(text, face, size, width);
+  const space = textWidth(" ", face, size);
+  lines.forEach((l, i) => {
+    const ly = y + i * lh;
+    const words = l.split(" ");
+    const used = words.reduce((a, w) => a + textWidth(w, face, size), 0);
+    const gap = words.length > 1 ? (width - used) / (words.length - 1) : 0;
+    if (!justify || i === lines.length - 1 || words.length < 2 || gap > space * 3.8) {
+      out += type.run(l, { x, y: ly, size, face, fill });
+      return;
+    }
+    let wx = x;
+    for (const w of words) {
+      out += type.run(w, { x: wx, y: ly, size, face, fill });
+      wx += textWidth(w, face, size) + gap;
+    }
+  });
   return { svg: out, bottom: y + (lines.length - 1) * lh };
 }
 
@@ -589,19 +624,22 @@ function aboutPanel() {
   const colW = 590;
   const p1 = paragraph(type, ABOUT.intro, PAD, 206, colW, { fill: M.text, size: 16.5 });
   body += p1.svg;
-  const p2 = paragraph(type, ABOUT.training, PAD, p1.bottom + 40, colW, { size: 15.5, lh: 25 });
+  const p2 = paragraph(type, ABOUT.training, PAD, p1.bottom + 38, colW, { fill: M.text, size: 16.5 });
   body += p2.svg;
 
-  // Key facts.
+  // Key facts: a column of cards spanning exactly the height of the two paragraphs.
   const fx0 = 710;
   const fw = W - PAD - fx0;
+  const factsTop = 206 - 16;
+  const factsH = 58;
+  const factsGap = Math.max(12, (p2.bottom + 6 - factsTop - ABOUT.facts.length * factsH) / (ABOUT.facts.length - 1));
   ABOUT.facts.forEach(([k, v], i) => {
-    const y = 192 + i * 70;
+    const y = r1(factsTop + i * (factsH + factsGap));
     body += box(fx0, y, fw, 58, { fill: M.bg, opacity: 0.8 });
     body += type.run(k, { x: fx0 + 18, y: y + 23, size: 11.5, face: "term", tracking: 0.16, fill: M.text3 });
-    body += type.run(v, { x: fx0 + 18, y: y + 45, size: 16, face: "display", fill: M.hi });
+    body += type.run(v, { x: fx0 + 18, y: y + 45, size: 16, face: "strong", fill: M.hi });
   });
-  let y = Math.max(p2.bottom + 30, 192 + ABOUT.facts.length * 70) + 30;
+  let y = Math.max(p2.bottom + 6, factsTop + ABOUT.facts.length * (factsH + factsGap) - factsGap) + 56;
 
   // Experience.
   body += prompt(type, { x: PAD, y, label: "TRANSFERABLE EXPERIENCE · 7+ YEARS", w: W - PAD * 2 });
@@ -610,30 +648,27 @@ function aboutPanel() {
   ABOUT.experience.forEach(([company, focus, years], i) => {
     const ry = y + i * 40;
     body += type.run(`0${i + 1}`, { x: PAD, y: ry, size: 13, face: "term", fill: M.g });
-    body += type.run(company, { x: PAD + 36, y: ry, size: 16, face: "display", fill: M.hi });
-    body += type.run(focus, { x: 420, y: ry, size: 15, face: "term", fill: M.text2 });
+    body += type.run(company, { x: PAD + 36, y: ry, size: 16, face: "strong", fill: M.hi });
+    body += type.run(focus, { x: 420, y: ry, size: 15, face: "body", fill: M.text });
     body += meter(760, ry, Math.round((years / maxYears) * 30), 30, { w: 7, gap: 2 });
     body += type.run(`${years} ${years === 1 ? "yr" : "yrs"}`, { x: W - PAD, y: ry, size: 15, face: "term", fill: M.g, anchor: "end" });
     body += `<path d="M${PAD} ${ry + 15.5}H${W - PAD}" stroke="${M.line}" stroke-dasharray="2 4"/>`;
   });
   y += ABOUT.experience.length * 40 + 30;
 
-  // Principles.
+  // Principles: a 3 × 2 grid of equal tags.
   body += prompt(type, { x: PAD, y, label: "OPERATING PRINCIPLES", w: W - PAD * 2 });
-  y += 26;
-  let px = PAD;
-  let py = y;
-  for (const pr of ABOUT.principles) {
-    const tw = textWidth(pr, "term", 14.5) + 36;
-    if (px + tw > W - PAD) {
-      px = PAD;
-      py += 46;
-    }
-    body += `<rect x="${r1(px) + 0.5}" y="${py + 0.5}" width="${r1(tw) - 1}" height="33" fill="${M.g}" fill-opacity=".06" stroke="${M.line2}"/>`;
-    body += type.run([{ t: "+ ", fill: M.g }, { t: pr, fill: M.text }], { x: px + 14, y: py + 22, size: 14.5, face: "term" });
-    px += tw + 12;
-  }
-  const H = py + 33 + 40;
+  y += 24;
+  const pc = 3;
+  const pg = 14;
+  const pw = (W - PAD * 2 - pg * (pc - 1)) / pc;
+  ABOUT.principles.forEach((pr, i) => {
+    const px = PAD + (i % pc) * (pw + pg);
+    const py = y + Math.floor(i / pc) * 50;
+    body += `<rect x="${r1(px) + 0.5}" y="${py + 0.5}" width="${r1(pw) - 1}" height="37" fill="${M.g}" fill-opacity=".06" stroke="${M.line2}"/>`;
+    body += type.run([{ t: "+ ", fill: M.g, face: "term" }, { t: pr, fill: M.text, face: "medium" }], { x: px + pw / 2, y: py + 24, size: 14.5, anchor: "middle" });
+  });
+  const H = y + Math.ceil(ABOUT.principles.length / pc) * 50 - 13 + 44;
   return shell(type, H, {
     title: "~/erick — cat about.txt", status: "PROFILE LOADED", seed: 160, body, name: "About",
     desc: `${ABOUT.intro} ${ABOUT.training} ${ABOUT.facts.map(([k, v]) => `${k.toLowerCase()}: ${v}`).join("; ")}. Experience: ${ABOUT.experience.map(([c, f, y]) => `${c}, ${f}, ${y} years`).join("; ")}. Operating principles: ${ABOUT.principles.join(", ")}.`,
@@ -652,16 +687,16 @@ function nowPanel() {
   NOW.status.forEach(([k, line, state], i) => {
     const x = PAD + i * (cw + 20);
     const y = 192;
-    body += box(x, y, cw, 118, { fill: M.bg, opacity: 0.82 });
-    body += type.run(k, { x: x + 22, y: y + 32, size: 13, face: "term", tracking: 0.2, fill: M.g });
-    body += paragraph(type, line, x + 22, y + 62, cw - 44, { size: 15.5, lh: 23, fill: M.text }).svg;
-    body += statusTag(type, { x: x + cw - 22, y: y + 32, label: state, anchor: "end", size: 12 });
+    body += box(x, y, cw, 96, { fill: M.bg, opacity: 0.82 });
+    body += type.run(k, { x: x + 24, y: y + 36, size: 13, face: "term", tracking: 0.2, fill: M.g });
+    body += type.run(line, { x: x + 24, y: y + 68, size: 16, face: "body", fill: M.text });
+    body += statusTag(type, { x: x + cw - 24, y: y + 36, label: state, anchor: "end", size: 12 });
   });
-  let y = 362;
+  let y = 344;
   body += prompt(type, { x: PAD, y, label: "ROADMAP · TODO", w: W - PAD * 2 });
   y += 42;
   NOW.roadmap.forEach((item, i) => {
-    body += type.run([{ t: "[ ] ", fill: M.g }, { t: item, fill: M.text }], { x: PAD, y: y + i * 34, size: 16, face: "term" });
+    body += type.run([{ t: "[ ] ", fill: M.g, face: "term" }, { t: item, fill: M.text, face: "body" }], { x: PAD, y: y + i * 34, size: 16 });
     body += type.run(`#${String(i + 1).padStart(2, "0")}`, { x: W - PAD, y: y + i * 34, size: 13, face: "term", fill: M.text3, anchor: "end" });
   });
   const H = y + (NOW.roadmap.length - 1) * 34 + 44;
@@ -687,7 +722,7 @@ function transcriptPanel() {
     const ry = y + i * 32;
     if (i % 2 === 0) body += `<rect x="${PAD - 10}" y="${ry - 21}" width="${W - PAD * 2 + 20}" height="32" fill="${M.g}" fill-opacity=".035"/>`;
     body += type.run(code, { x: PAD, y: ry, size: 14, face: "term", fill: M.g });
-    body += type.run(name, { x: PAD + 80, y: ry, size: 15, face: "term", fill: typeof grade === "number" ? M.text : M.text2 });
+    body += type.run(name, { x: PAD + 80, y: ry, size: 15, face: "body", fill: typeof grade === "number" ? M.text : M.text2 });
     if (typeof grade === "number") {
       body += meter(820, ry, Math.round(grade * 2), 20, { w: 8, gap: 3, h: 11 });
       body += `<g${grade >= 9.5 ? ' filter="url(#glow-soft)"' : ""}>${type.run(grade.toFixed(1), { x: W - PAD, y: ry, size: 16, face: "display", fill: grade >= 9.5 ? M.hi : M.g, anchor: "end" })}</g>`;
@@ -715,7 +750,7 @@ function aiPanel() {
   body += decode(type, "APPLIED AI", { x: PAD - 2, y: 158, size: 40, start: 0.3, seed: 211, filter: "glow-strong" });
   const p1 = paragraph(type, AI.intro, PAD, 206, W - PAD * 2, { fill: M.text, size: 16.5 });
   body += p1.svg;
-  const p2 = paragraph(type, "Day to day I use Claude, ChatGPT, Codex, DeepSeek, Gemini and Copilot for coding support, research, prompt design and automation, and Suno AI and other media tools for creative work.", PAD, p1.bottom + 34, W - PAD * 2, { size: 15.5, lh: 25 });
+  const p2 = paragraph(type, "Day to day I use Claude, ChatGPT, Codex, DeepSeek, Gemini and Copilot for coding support, research, prompt design and automation, and Suno AI and other media tools for creative work.", PAD, p1.bottom + 36, W - PAD * 2, { size: 16.5, lh: 26, fill: M.text });
   body += p2.svg;
   let y = p2.bottom + 40;
   const cols = 3;
@@ -727,11 +762,11 @@ function aiPanel() {
     const by = y + Math.floor(i / cols) * (ch + gap);
     body += box(x, by, cw, ch, { fill: M.bg, opacity: 0.82 });
     body += type.run(`[${k}]`, { x: x + 20, y: by + 30, size: 13, face: "term", tracking: 0.14, fill: M.g });
-    body += paragraph(type, v, x + 20, by + 58, cw - 40, { size: 14.5, lh: 22, fill: M.text }).svg;
+    body += paragraph(type, v, x + 20, by + 60, cw - 40, { size: 15, lh: 23, fill: M.text, justify: false }).svg;
   });
   y += 2 * ch + gap + 46;
   body += prompt(type, { x: PAD, y, label: "TOOLS", w: W - PAD * 2 });
-  const row = techRow(type, AI.tools, PAD, y + 44, W - PAD * 2, { gap: 30 });
+  const row = techRow(type, AI.tools, PAD, y + 46, W - PAD * 2, { cols: 7 });
   body += row.svg;
   const H = y + 44 + row.height;
   return shell(type, H, {
@@ -808,8 +843,8 @@ const ASSETS = {
   ...chips(),
 };
 
-for (const dir of ["dark", "light", "hero", "modules", "panels", "ui", "matrix"]) await rm(new URL(`assets/${dir}`, ROOT), { recursive: true, force: true });
+for (const dir of ["dark", "light", "hero", "modules", "panels", "ui", "matrix", "neo"]) await rm(new URL(`assets/${dir}`, ROOT), { recursive: true, force: true });
 for (const [name, build] of Object.entries(ASSETS)) {
   markId = 0;
-  await write(`assets/matrix/${name}.svg`, build());
+  await write(`assets/neo/${name}.svg`, build());
 }
