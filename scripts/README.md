@@ -5,11 +5,11 @@ design stays consistent and editable. The style is "the Matrix" in electric blue
 katakana and digits), titles that decode on load, glitches and a CRT finish; reading text is set in Inter so it
 stays easy to read. Each panel is a self-contained terminal
 window, so it reads the same on GitHub's light and dark themes. The README is made only of these panels and of
-small link buttons (`assets/neo/chips/`); every image carries its full content in its `alt` text.
+small link buttons (`assets/neo/links/`); each row of buttons is sized in percent so it fills the page width exactly; every image carries its full content in its `alt` text.
 
 | Path | Produced by | When |
 |:--|:--|:--|
-| `assets/neo/` (panels and `chips/` link buttons) | `scripts/build-assets.mjs` | By hand, after editing content |
+| `assets/neo/` (panels and `links/` buttons) | `scripts/build-assets.mjs` | By hand, after editing content |
 | `assets/telemetry/` | `scripts/generate-cards.mjs` | Daily by `.github/workflows/profile-cards.yml` |
 | `scripts/lib/glyphs.mjs` | `scripts/build-glyphs.mjs` (run by `build:assets`) | When the typefaces or the character set change |
 

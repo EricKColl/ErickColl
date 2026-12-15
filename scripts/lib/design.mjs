@@ -216,17 +216,15 @@ export function crt(w, h, { radius = 14, id = "crt" } = {}) {
   return { defs, body, style };
 }
 
-// Terminal window: black glass, glowing border, title bar with lights, path and status.
+// Terminal window: black glass, glowing border, title bar with the path and a status.
 export function terminal(type, w, h, { title, status, statusColor = M.g, radius = 14, id = "crt" }) {
   const defs = `<clipPath id="${id}-clip"><rect width="${w}" height="${h}" rx="${radius}"/></clipPath>
 <linearGradient id="${id}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${M.panel2}"/><stop offset=".25" stop-color="${M.panel}"/><stop offset="1" stop-color="${M.bg}"/></linearGradient>
 <linearGradient id="${id}-edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${M.g}" stop-opacity=".1"/><stop offset=".5" stop-color="${M.g}" stop-opacity=".9"/><stop offset="1" stop-color="${M.g}" stop-opacity=".1"/></linearGradient>`;
   const bar = 44;
-  const lights = [M.red, M.amber, M.g].map((c, i) => `<circle cx="${24 + i * 18}" cy="${bar / 2}" r="5" fill="${c}" fill-opacity=".85"/>`).join("");
   const back = `<rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" rx="${radius}" fill="url(#${id}-bg)"/>
 <rect x=".5" y=".5" width="${w - 1}" height="${bar}" rx="${radius}" fill="${M.panel2}" clip-path="url(#${id}-clip)"/>
 <path d="M0 ${bar + 0.5}H${w}" stroke="${M.line2}"/>
-${lights}
 ${type.run(title, { x: w / 2, y: bar / 2 + 5, size: 13, face: "term", tracking: 0.12, fill: M.text3, anchor: "middle" })}
 ${status ? statusTag(type, { x: w - 22, y: bar / 2 + 5, label: status, color: statusColor, anchor: "end" }) : ""}`;
   const front = `<rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" rx="${radius}" stroke="${M.line2}"/>
