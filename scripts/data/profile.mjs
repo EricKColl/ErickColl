@@ -328,7 +328,7 @@ export const ABOUT = {
 
 export const NOW = {
   status: [
-    ["INTERNSHIP", "FP.406 · work-based training (formación en empresa)", "OPEN · dates to be agreed"],
+    ["INTERNSHIP", "FP.406 · work-based training (formación en empresa)", "OPEN · DATES TBC"],
     ["SEMESTER", "Equipo Basket and Biblioteca reached their fourth iteration", "P4 REACHED"],
   ],
   roadmap: [

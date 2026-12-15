@@ -1,6 +1,6 @@
 name: Update profile telemetry
 
-# Regenerates assets/telemetry/telemetry.svg (activity totals, languages, latest pushes)
+# Regenerates assets/telemetry/feed.svg (activity totals, languages, latest pushes)
 # from the GitHub API once a day. Only commits when the rendered panel actually changed.
 on:
   schedule:

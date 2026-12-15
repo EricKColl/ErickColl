@@ -43,7 +43,7 @@ export function rng(seed) {
 // ---------------------------------------------------------------------------------------------
 // Typography: every glyph is defined once per document and placed with <use>.
 
-const FACE_ALIASES = { display: "jb8", term: "stm", code: "jb5", kana: "kt" };
+const FACE_ALIASES = { display: "jb8", term: "stm", code: "jb5", kana: "kt", body: "in4", medium: "in5", strong: "in6" };
 const faceKey = (face) => FACE_ALIASES[face] ?? face;
 
 function glyphAdvance(f, ch) {
@@ -204,7 +204,7 @@ export const FILTERS = `
 // CRT finish: scanlines, a slow scan band and a vignette, drawn over everything.
 export function crt(w, h, { radius = 14, id = "crt" } = {}) {
   const defs = `
-<pattern id="${id}-lines" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.5" fill="#000" fill-opacity=".3"/></pattern>
+<pattern id="${id}-lines" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.5" fill="#000" fill-opacity=".16"/></pattern>
 <radialGradient id="${id}-vig" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>
 <linearGradient id="${id}-band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${M.g}" stop-opacity="0"/><stop offset=".6" stop-color="${M.g}" stop-opacity=".05"/><stop offset=".85" stop-color="${M.g}" stop-opacity=".1"/><stop offset="1" stop-color="${M.g}" stop-opacity="0"/></linearGradient>`;
   const body = `<g clip-path="url(#${id}-clip)" pointer-events="none">
