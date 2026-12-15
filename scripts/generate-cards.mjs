@@ -155,7 +155,7 @@ function fit(text, face, size, maxW) {
 export function renderTelemetry(model) {
   const W = 1200;
   const PAD = 64;
-  const H = 470;
+  const H = 500;
   const type = new Type();
   let body = "";
   body += prompt(type, { x: PAD, y: 98, label: "DEVELOPMENT TELEMETRY · LIVE FEED", w: W - PAD * 2 });
@@ -196,7 +196,9 @@ export function renderTelemetry(model) {
     body += `<g class="grow" style="animation-delay:${(0.2 + i * 0.12).toFixed(2)}s">${bar}</g>`;
     body += type.run(`${lang.pct.toFixed(1)}%`, { x: lx + lw, y, size: 14, face: "term", fill: M.text2, anchor: "end" });
   });
-  body += type.run("// by code volume · includes coursework", { x: lx, y: H - 46, size: 12.5, face: "term", fill: M.text3 });
+  body += type.run("// by code volume · includes coursework", { x: lx, y: H - 74, size: 12.5, face: "term", fill: M.text3 });
+  body += `<path d="M${PAD} ${H - 56.5}H${W - PAD}" stroke="${M.line}" stroke-dasharray="2 4"/>`;
+  body += type.run("// rendered every day by a GitHub Action straight from the GitHub API · no third-party stats services · no trackers", { x: PAD, y: H - 30, size: 12.5, face: "term", fill: M.text3 });
 
   // Latest pushes.
   const ox = 870;

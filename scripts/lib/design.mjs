@@ -1,4 +1,4 @@
-// Design system of the profile assets: "the Matrix" — phosphor green on black, digital rain,
+// Design system of the profile assets: "the Matrix" in electric blue on black, digital rain,
 // glow, CRT scanlines and glitches, with outlined typography. Zero dependencies on purpose:
 // generate-cards.mjs runs in GitHub Actions without `npm ci`.
 
@@ -6,18 +6,19 @@ import { FACES } from "./glyphs.mjs";
 
 export const M = {
   bg: "#000000",
-  panel: "#010904",
-  panel2: "#031409",
-  line: "#0B3A1A",
-  line2: "#16652F",
-  hi: "#EAFFEF",
-  text: "#B9FFCB",
-  g: "#00FF41",
-  text2: "#41D670",
-  text3: "#23914B",
-  dim: "#0F5226",
+  panel: "#01040D",
+  panel2: "#030A1C",
+  line: "#0C1E45",
+  line2: "#1C4A9C",
+  hi: "#EAF5FF",
+  text: "#C6E4FF",
+  // The glowing accent: electric blue.
+  g: "#33AFFF",
+  text2: "#5DB6FF",
+  text3: "#357AD1",
+  dim: "#0D2A60",
   red: "#FF2E55",
-  blue: "#2EB8FF",
+  blue: "#00EAFF",
   amber: "#FFC21A",
 };
 
@@ -197,7 +198,7 @@ export function rain(type, { x = 0, y = 0, w, h, size = 15, colW = 19, seed = 1,
 
 export const FILTERS = `
 <filter id="glow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="glow-strong" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="7" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 0  0 1 0 0 1  0 0 0 0 .25  0 0 0 1.4 0" result="c"/><feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="glow-strong" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="7" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 .1  0 0 0 0 .55  0 0 0 0 1  0 0 0 1.4 0" result="c"/><feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 <filter id="glow-soft" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
 
 // CRT finish: scanlines, a slow scan band and a vignette, drawn over everything.
@@ -215,7 +216,7 @@ export function crt(w, h, { radius = 14, id = "crt" } = {}) {
   return { defs, body, style };
 }
 
-// Terminal window: black glass, phosphor border, title bar with lights, path and status.
+// Terminal window: black glass, glowing border, title bar with lights, path and status.
 export function terminal(type, w, h, { title, status, statusColor = M.g, radius = 14, id = "crt" }) {
   const defs = `<clipPath id="${id}-clip"><rect width="${w}" height="${h}" rx="${radius}"/></clipPath>
 <linearGradient id="${id}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${M.panel2}"/><stop offset=".25" stop-color="${M.panel}"/><stop offset="1" stop-color="${M.bg}"/></linearGradient>

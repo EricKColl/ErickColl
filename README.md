@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/matrix/hero.svg" width="100%" alt="Erick Coll Rodríguez — full-stack developer in training, open to a DAW internship. Girona, Catalunya. Final semester of Web Application Development at the UOC, grade average 9.29/10, 7+ years of professional experience, 2 products in production, 5 team product lines.">
+<img src="assets/matrix/hero.svg" width="100%" alt="Erick Coll Rodríguez — full-stack developer in training, open to a DAW internship (disponible para las prácticas de DAW, fechas por concretar). Girona, Catalunya. Final semester of Web Application Development at the UOC, grade average 9.29/10, 7+ years of professional experience, 2 products in production, 5 team product lines.">
 
 <p>
   <a href="https://erickcoll.github.io/Portfolio-V2/"><img src="assets/matrix/cta-portfolio.svg" height="60" alt="Portfolio — erickcoll.github.io/Portfolio-V2"></a>
@@ -8,186 +8,91 @@
   <a href="mailto:erickcollrodriguez@gmail.com"><img src="assets/matrix/cta-email.svg" height="60" alt="Email — erickcollrodriguez@gmail.com"></a>
 </p>
 
-<p>
-  <b>Open to a DAW internship</b> · Girona, Catalunya<br>
-  <sub>Disponible para las prácticas de DAW (formación en empresa) · fechas por concretar</sub>
-</p>
-
-<p>
-  <a href="#selected-work">Selected work</a> ·
-  <a href="#product-lines">Product lines</a> ·
-  <a href="#now">Now</a> ·
-  <a href="#about">About</a> ·
-  <a href="#stack">Stack</a> ·
-  <a href="#applied-ai">Applied AI</a> ·
-  <a href="#telemetry">Telemetry</a> ·
-  <a href="#contact">Contact</a>
-</p>
-
-</div>
-
-I build software the way I learned to run operations: with structure, ownership and an eye for the detail that breaks things. After **7+ years in administration, operations and customer service**, I am in the **final semester of Web Application Development (DAW) at the UOC**, with a **9.29/10** grade average. Two of my products are **live in production** with automated tests behind them, and in team projects I usually take the **technical base and the integration** of the work.
-
-## Selected work
-
-<a href="https://hotelscout.pages.dev"><img src="assets/matrix/project-hotelscout.svg" width="100%" alt="HotelScout, hotel finder PWA. Architecture: React PWA → Cloudflare Pages Functions proxy → OpenStreetMap (Nominatim and Overpass). 95 unit and integration tests, 23 end-to-end tests, 0 axe violations, 0 npm audit findings."></a>
-
-**[HotelScout](https://github.com/EricKColl/hotelscout)** — Progressive Web App that finds real accommodation near a station, an airport or an address with OpenStreetMap data: interactive map, filters, favourites and a Booking.com search link. No accounts, no trackers, €0 running cost.<br>
-**[hotelscout.pages.dev →](https://hotelscout.pages.dev)** · [Source](https://github.com/EricKColl/hotelscout) · [CI](https://github.com/EricKColl/hotelscout/actions/workflows/ci.yml)<br>
-<sub>React · TypeScript · Vite · Tailwind CSS · Leaflet · TanStack Query · Zod · Vitest · Playwright · Cloudflare Pages · PWA</sub>
-
-<a href="https://forja-13u.pages.dev"><img src="assets/matrix/project-forja.svg" width="100%" alt="Forja, personal gym training PWA. Architecture: React 19 interface → deterministic rule engine in TypeScript → IndexedDB on the device, with optional Supabase sync, a 3D anatomy model loaded on demand and an AI Q&A assistant."></a>
-
-**[Forja](https://github.com/EricKColl/LeriFitness)** — local-first PWA for personalised gym training. Workout plans come from a deterministic, unit-tested rule engine based on evidence-backed training principles — no AI decides your plan. Works offline, installs from the browser and keeps health data on the device, with an interactive 3D anatomy model and optional cloud sync.<br>
-**[forja-13u.pages.dev →](https://forja-13u.pages.dev)** · [Source](https://github.com/EricKColl/LeriFitness) (repo: LeriFitness) · [CI](https://github.com/EricKColl/LeriFitness/actions/workflows/ci.yml) · [Production smoke tests](https://github.com/EricKColl/LeriFitness/actions/workflows/smoke.yml)<br>
-<sub>React · TypeScript · Vite · Tailwind CSS · Three.js · IndexedDB (Dexie) · Supabase (EU, RLS, no health data) · Vitest · Workbox · PWA</sub>
-
-## Product lines
-
-Team projects of the DAW degree at the UOC. Each line is delivered in iterations, one repository per delivery.
-
-<img src="assets/matrix/product-lines.svg" width="100%" alt="Team product lines, newest first. Equipo Basket: Angular SPA → Cloud Firestore in real time → React Native app → push notifications. Biblioteca: Spring Boot base → MVC with JPA → Spring Security → REST API with JWT. ReparaYa: PHP MVC → Laravel 12 → WordPress. JobConnect: Bootstrap UI → HTML5 APIs → GraphQL API → full stack with JWT and Socket.io. Online Store: Java OOP → MVC console app → JPA and Hibernate → JavaFX.">
-
-- **Equipo Basket** · *FP.451, team of 4 — coordination and integration; I set up each iteration's base (project, Firebase, environment and build)* — a basketball team roster that grew from an **Angular** single-page app into a **Cloud Firestore** real-time app with uploads and offline PWA, then a **React Native + Expo** mobile app on the same live data, and finally **push notifications with Firebase Cloud Messaging** on web and Android, sent by a Node.js service.<br>
-  [Producto 1](https://github.com/EricKColl/FP.451-Producto1) → [Producto 2](https://github.com/EricKColl/FP.451-Producto2) → [Producto 3](https://github.com/EricKColl/FP.451-Producto3) → [Producto 4](https://github.com/EricKColl/FP.451-Producto4)<br>
-  <sub>Angular · TypeScript · Bootstrap · Firebase (Firestore, Cloud Messaging) · React Native · Expo · Node.js · StackBlitz</sub>
-- **Biblioteca** · *FP.449, team of 4 — I built the technical base of Productos 2 to 4 (data model and Docker, security, API) and reviewed and integrated the team's pull requests* — library management (catalogue, members, loans) in **Spring Boot**: first MVC with JPA and MariaDB, then **Spring Security** with login and roles, and a **REST API** with JWT, Swagger UI and a Postman collection that runs with Newman in CI, behind a 90 % coverage gate and CodeQL.<br>
-  [Producto 1](https://github.com/EricKColl/FP.449-Producto1) → [Producto 2](https://github.com/EricKColl/FP.449-Producto2) → [Producto 3](https://github.com/EricKColl/FP.449-Producto3) → [Producto 4](https://github.com/EricKColl/FP.449-Producto4)<br>
-  <sub>Java 21 · Spring Boot · Spring Security · Thymeleaf · JPA · MariaDB · JWT · Swagger · Postman · JUnit · Docker · GitHub Actions</sub>
-- **ReparaYa** · *FP.448, team of 3 — I worked across every layer: views, backend, database and deployment* — repair-management system: a **framework-less PHP** MVC app with MySQL and Docker, migrated to **Laravel 12** with roles, calendars, a REST JSON endpoint and deployment on a UOC server, and a **WordPress** block theme for the institutional website that shows live data from the Laravel API.<br>
-  [Producto 2](https://github.com/EricKColl/ReparaYa-Producto2) → [Producto 3 (Laravel)](https://github.com/EricKColl/ReparaYa-Producto3-Laravel) → [Producto 4 (WordPress)](https://github.com/EricKColl/ReparaYa-Producto4-WordPress)<br>
-  <sub>PHP · Laravel · MVC · MySQL · Docker · WordPress</sub>
-- **JobConnect** · *FP.450, team of 3 — I worked across every layer: frontend, GraphQL API, auth and database* — job board that went from a Bootstrap front end, to HTML5 APIs with browser persistence, to a **GraphQL API** (Apollo, Express, MongoDB) and finally a **full-stack JavaScript** application with JWT auth, roles and Socket.io real time.<br>
-  [Producto 1](https://github.com/EricKColl/FullStackAttack-Project) → [Producto 2](https://github.com/EricKColl/FullStackAttack-Producto2-Individual-) → [Producto 3](https://github.com/EricKColl/FullStackAttack-Producto3) → [Producto 4](https://github.com/EricKColl/FullStackAttack-Producto4)<br>
-  <sub>JavaScript · Bootstrap · Node.js · Express · GraphQL (Apollo) · MongoDB · Mongoose · Socket.io</sub>
-- **Online Store** · *FP.447, team of 4 — I worked across every layer: JavaFX interface, controllers and persistence* — Java store-management application: an object-oriented console app with MVC, generics, exceptions and JUnit tests, then JPA/Hibernate persistence on MySQL, and finally a **JavaFX** desktop interface with a KPI dashboard.<br>
-  [Producto 1](https://github.com/EricKColl/BugBusters-Producto1) → [Producto 2](https://github.com/EricKColl/BugBusters-Producto2) → [Producto 4](https://github.com/EricKColl/BugBustersProducto4) → [Producto 5 (JavaFX)](https://github.com/jenhmy/bugbusters_P5)<br>
-  <sub>Java · JavaFX · JPA / Hibernate · MySQL · Maven · JUnit</sub>
-
-<details>
-<summary><b>Other projects</b></summary>
-<br>
-
-| Project | Stack | Links |
-|:--|:--|:--|
-| **Portfolio V2** | Next.js · React · TypeScript · Tailwind CSS · WebGL · GitHub Pages | [Source](https://github.com/EricKColl/Portfolio-V2) · [Live site](https://erickcoll.github.io/Portfolio-V2/) |
-| **Trendtech** | HTML · CSS · JavaScript · Three.js | [Immersive tech-trends web portal](https://github.com/EricKColl/Trendtech) · [Live site](https://erickcoll.github.io/Trendtech/) |
-
-</details>
-
-## Now
-
-- **Internship (FP.406 · formación en empresa)** — the DAW work-based training module, done in a company. I am available for a placement; dates to be agreed.
-- **Final semester** — Equipo Basket and Biblioteca, this semester's two product lines, have reached their fourth iteration: push notifications across web and mobile, and a secured REST API.
-
-<details>
-<summary><b>Roadmap</b></summary>
-<br>
-
-- [ ] Strengthen my **Java** and **backend development** foundations
-- [ ] Build more complete and polished **full-stack projects**
-- [ ] Improve my **GitHub portfolio**, code structure and project presentation
-- [ ] Continue exploring **applied AI** in practical and productive workflows
-- [ ] Grow as a disciplined developer with strong technical foundations
-
-</details>
-
-## About
+<img src="assets/matrix/about.svg" width="100%" alt="About. I build software the way I learned to run operations: with structure, ownership and an eye for the detail that breaks things. After 7+ years in administration, operations and customer service, I am in the final semester of Web Application Development (DAW) at the UOC. Two of my products are live in production with automated tests behind them, and in team projects I usually take the technical base and the integration of the work. My training covers programming, modern web technologies, backend and frontend development, databases, operating systems, virtualization and containerization; I also work with Java, C++, PHP, WordPress, Laravel, Docker, VirtualBox and Hyper-V. Education: DAW at the UOC, final semester, grade average 9.29/10, 18 modules passed. Languages: Catalan and Spanish (native), English B1.1. Experience: Bisbal Vins, administration and processes, 3 years; Instal·lacions Cárdenas, operations coordination, 1.5 years; Can Condom, customer service, 2 years; Seguritec Costa Brava, administrative support, 1 year. Operating principles: structured and disciplined work ethic, strong sense of responsibility, problem-solving mindset, attention to detail, organization and consistency, adaptability and continuous learning.">
 
 <img src="assets/matrix/trajectory.svg" width="100%" alt="Trajectory: 01 Operations, 7+ years in 4 companies → 02 DAW at the UOC, grade average 9.29/10, 18 modules passed → 03 Products, 2 live PWAs and 5 team product lines → 04 Internship, DAW work-based training, open, dates to be agreed.">
 
-My training covers **programming**, **modern web technologies**, **backend and frontend development**, **databases**, **operating systems**, **virtualization** and **containerization**, built through hands-on projects and continuous learning; I also work with **Java**, **C++**, **PHP**, **WordPress**, **Laravel**, **Docker**, **VirtualBox** and **Hyper-V**. Main direction: **full-stack development**; extra focus: **applied AI**, AI agents, productivity workflows and prompt design. The goal: grow into a versatile developer who builds **useful, scalable and well-structured solutions**.
+<a href="https://hotelscout.pages.dev"><img src="assets/matrix/project-hotelscout.svg" width="100%" alt="HotelScout, hotel finder PWA: finds real accommodation near a station, an airport or an address with OpenStreetMap data; no accounts, no trackers, €0 running cost. Architecture: React PWA → Cloudflare Pages Functions proxy → OpenStreetMap (Nominatim and Overpass). 95 unit and integration tests, 23 end-to-end tests, 0 axe violations, 0 npm audit findings. Built with React, TypeScript, Vite, Tailwind CSS, Leaflet, TanStack Query, Zod, Vitest, Playwright and Cloudflare Pages."></a>
 
-**Education** — Web Application Development (DAW, Spain's higher vocational degree in web development) at the **UOC** · final semester · grade average **9.29/10** · 18 modules passed<br>
-**Languages** — Catalan and Spanish (native) · English (B1.1)<br>
-**Operating principles** — structured & disciplined work ethic · strong sense of responsibility · problem-solving mindset · attention to detail · organization & consistency · adaptability & continuous learning
+<p align="center">
+  <a href="https://hotelscout.pages.dev"><img src="assets/matrix/chips/hotelscout-live-demo.svg" height="34" alt="Live demo"></a>
+  <a href="https://github.com/EricKColl/hotelscout"><img src="assets/matrix/chips/hotelscout-source.svg" height="34" alt="Source"></a>
+  <a href="https://github.com/EricKColl/hotelscout/actions/workflows/ci.yml"><img src="assets/matrix/chips/hotelscout-ci-pipeline.svg" height="34" alt="CI pipeline"></a>
+</p>
 
-| Transferable experience | Focus | Years |
-|:--|:--|:--|
-| **Bisbal Vins** | Administration and processes | 3 |
-| **Instal·lacions Cárdenas** | Operations coordination | 1.5 |
-| **Can Condom** | Customer service | 2 |
-| **Seguritec Costa Brava** | Administrative support | 1 |
+<a href="https://forja-13u.pages.dev"><img src="assets/matrix/project-forja.svg" width="100%" alt="Forja, personal gym training PWA (repository: LeriFitness): plans come from a deterministic, unit-tested rule engine, no AI decides the plan; works offline and keeps health data on the device. Architecture: React 19 interface → rule engine in TypeScript → IndexedDB, with optional Supabase sync, a 3D anatomy model loaded on demand and an AI Q&A assistant. Built with React, TypeScript, Vite, Tailwind CSS, Three.js, Dexie, Supabase, Vitest and Workbox."></a>
 
-<details>
-<summary><b>DAW modules and grades</b></summary>
-<br>
+<p align="center">
+  <a href="https://forja-13u.pages.dev"><img src="assets/matrix/chips/forja-live-demo.svg" height="34" alt="Live demo"></a>
+  <a href="https://github.com/EricKColl/LeriFitness"><img src="assets/matrix/chips/forja-source.svg" height="34" alt="Source"></a>
+  <a href="https://github.com/EricKColl/LeriFitness/actions/workflows/ci.yml"><img src="assets/matrix/chips/forja-ci-pipeline.svg" height="34" alt="CI pipeline"></a>
+  <a href="https://github.com/EricKColl/LeriFitness/actions/workflows/smoke.yml"><img src="assets/matrix/chips/forja-production-smoke-tests.svg" height="34" alt="Production smoke tests"></a>
+</p>
 
-| Module | Grade |
-|:--|:--|
-| FP.402 · Sustainability applied to the production system | 9.9 |
-| FP.438 · Setting up a company's operating system | 9.7 |
-| FP.439 · Database design and programming | 9.7 |
-| FP.044 · English B1.1 | 9.6 |
-| FP.063 · Graphic design | 9.6 |
-| FP.447 · Object-oriented programming with database access | 9.6 |
-| FP.437 · Digital skills in vocational training | 9.6 |
-| FP.448 · Back-end development with PHP, MVC frameworks and content management | 9.5 |
-| FP.450 · Full-stack JavaScript web solutions and web services | 9.4 |
-| FP.038 · Programming fundamentals | 9.0 |
-| FP.055 · Introduction to databases | 8.9 |
-| FP.446 · Object-oriented programming | 8.9 |
-| FP.440 · Custom commands for the system | 8.8 |
-| FP.054 · Operating system configuration | 8.7 |
-| FP.415 · Digitalisation applied to production sectors | 8.2 |
-| FP.417 · Employability itinerary I-A: job-search tools | Recognised |
-| FP.418 · Employability itinerary I-B: occupational risk prevention | Recognised |
-| FP.419 · Employability itinerary II: business and entrepreneurship | Recognised |
-| FP.406 · Work-based training phase (internship) | In progress |
-| FP.449 · Back-end applications with Java on application servers | In progress |
-| FP.451 · Front-end development with advanced frameworks for mobile | In progress |
+<img src="assets/matrix/product-lines.svg" width="100%" alt="Team product lines at the UOC, newest first, one repository per delivery. Equipo Basket (FP.451, team of 4, coordination and integration): Angular SPA → Cloud Firestore in real time → React Native app with Expo → push notifications with Firebase Cloud Messaging on web and Android. Biblioteca (FP.449, team of 4, technical base and integration): Spring Boot base → MVC with JPA and MariaDB → Spring Security → REST API with JWT, Swagger and Newman. ReparaYa (FP.448, team of 3, all layers): PHP MVC → Laravel 12 → WordPress. JobConnect (FP.450, team of 3, all layers): Bootstrap UI → HTML5 APIs → GraphQL API → full stack with JWT and Socket.io. Online Store (FP.447, team of 4, all layers): Java OOP → MVC console app → JPA and Hibernate → JavaFX.">
 
-</details>
+<p align="center">
+  <a href="https://github.com/EricKColl/FP.451-Producto4"><img src="assets/matrix/chips/equipo-basket.svg" height="34" alt="Equipo Basket — latest iteration"></a>
+  <a href="https://github.com/EricKColl/FP.451-Producto1"><img src="assets/matrix/chips/equipo-basket-p1.svg" height="34" alt="Equipo Basket P1: Angular SPA"></a>
+  <a href="https://github.com/EricKColl/FP.451-Producto2"><img src="assets/matrix/chips/equipo-basket-p2.svg" height="34" alt="Equipo Basket P2: Cloud Firestore"></a>
+  <a href="https://github.com/EricKColl/FP.451-Producto3"><img src="assets/matrix/chips/equipo-basket-p3.svg" height="34" alt="Equipo Basket P3: React Native app"></a>
+  <a href="https://github.com/EricKColl/FP.451-Producto4"><img src="assets/matrix/chips/equipo-basket-p4.svg" height="34" alt="Equipo Basket P4: Push notifications"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/EricKColl/FP.449-Producto4"><img src="assets/matrix/chips/biblioteca.svg" height="34" alt="Biblioteca — latest iteration"></a>
+  <a href="https://github.com/EricKColl/FP.449-Producto1"><img src="assets/matrix/chips/biblioteca-p1.svg" height="34" alt="Biblioteca P1: Spring Boot base"></a>
+  <a href="https://github.com/EricKColl/FP.449-Producto2"><img src="assets/matrix/chips/biblioteca-p2.svg" height="34" alt="Biblioteca P2: MVC + JPA"></a>
+  <a href="https://github.com/EricKColl/FP.449-Producto3"><img src="assets/matrix/chips/biblioteca-p3.svg" height="34" alt="Biblioteca P3: Spring Security"></a>
+  <a href="https://github.com/EricKColl/FP.449-Producto4"><img src="assets/matrix/chips/biblioteca-p4.svg" height="34" alt="Biblioteca P4: REST API"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/EricKColl/ReparaYa-Producto4-WordPress"><img src="assets/matrix/chips/reparaya.svg" height="34" alt="ReparaYa — latest iteration"></a>
+  <a href="https://github.com/EricKColl/ReparaYa-Producto2"><img src="assets/matrix/chips/reparaya-p2.svg" height="34" alt="ReparaYa P2: PHP MVC"></a>
+  <a href="https://github.com/EricKColl/ReparaYa-Producto3-Laravel"><img src="assets/matrix/chips/reparaya-p3.svg" height="34" alt="ReparaYa P3: Laravel 12"></a>
+  <a href="https://github.com/EricKColl/ReparaYa-Producto4-WordPress"><img src="assets/matrix/chips/reparaya-p4.svg" height="34" alt="ReparaYa P4: WordPress"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/EricKColl/FullStackAttack-Producto4"><img src="assets/matrix/chips/jobconnect.svg" height="34" alt="JobConnect — latest iteration"></a>
+  <a href="https://github.com/EricKColl/FullStackAttack-Project"><img src="assets/matrix/chips/jobconnect-p1.svg" height="34" alt="JobConnect P1: Bootstrap UI"></a>
+  <a href="https://github.com/EricKColl/FullStackAttack-Producto2-Individual-"><img src="assets/matrix/chips/jobconnect-p2.svg" height="34" alt="JobConnect P2: HTML5 APIs"></a>
+  <a href="https://github.com/EricKColl/FullStackAttack-Producto3"><img src="assets/matrix/chips/jobconnect-p3.svg" height="34" alt="JobConnect P3: GraphQL API"></a>
+  <a href="https://github.com/EricKColl/FullStackAttack-Producto4"><img src="assets/matrix/chips/jobconnect-p4.svg" height="34" alt="JobConnect P4: Full stack"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/jenhmy/bugbusters_P5"><img src="assets/matrix/chips/online-store.svg" height="34" alt="Online Store — latest iteration"></a>
+  <a href="https://github.com/EricKColl/BugBusters-Producto1"><img src="assets/matrix/chips/online-store-p1.svg" height="34" alt="Online Store P1: Java OOP"></a>
+  <a href="https://github.com/EricKColl/BugBusters-Producto2"><img src="assets/matrix/chips/online-store-p2.svg" height="34" alt="Online Store P2: MVC console"></a>
+  <a href="https://github.com/EricKColl/BugBustersProducto4"><img src="assets/matrix/chips/online-store-p4.svg" height="34" alt="Online Store P4: JPA · Hibernate"></a>
+  <a href="https://github.com/jenhmy/bugbusters_P5"><img src="assets/matrix/chips/online-store-p5.svg" height="34" alt="Online Store P5: JavaFX"></a>
+</p>
 
-## Stack
+<p align="center">
+  <a href="https://erickcoll.github.io/Portfolio-V2/"><img src="assets/matrix/chips/portfolio-v2.svg" height="34" alt="Portfolio V2 — Next.js · React · TypeScript · Tailwind CSS · WebGL"></a>
+  <a href="https://github.com/EricKColl/Portfolio-V2"><img src="assets/matrix/chips/portfolio-v2-source.svg" height="34" alt="Portfolio V2 source"></a>
+  <a href="https://erickcoll.github.io/Portfolio-V2/"><img src="assets/matrix/chips/portfolio-v2-live-site.svg" height="34" alt="Portfolio V2 live site"></a>
+</p>
+<p align="center">
+  <a href="https://erickcoll.github.io/Trendtech/"><img src="assets/matrix/chips/trendtech.svg" height="34" alt="Trendtech — Immersive tech-trends web portal · Three.js"></a>
+  <a href="https://github.com/EricKColl/Trendtech"><img src="assets/matrix/chips/trendtech-source.svg" height="34" alt="Trendtech source"></a>
+  <a href="https://erickcoll.github.io/Trendtech/"><img src="assets/matrix/chips/trendtech-live-site.svg" height="34" alt="Trendtech live site"></a>
+</p>
 
-A green dot marks technologies in the shipped **HotelScout** and **Forja** codebases (runtime, build, tests or CI); the rest are used in coursework and team projects; dimmed ones are still being learned.
+<img src="assets/matrix/now.svg" width="100%" alt="Now. Internship: FP.406 work-based training (formación en empresa), open, dates to be agreed. Semester: Equipo Basket and Biblioteca reached their fourth iteration. Roadmap: strengthen my Java and backend development foundations; build more complete and polished full-stack projects; improve my GitHub portfolio, code structure and project presentation; continue exploring applied AI in practical and productive workflows; grow as a disciplined developer with strong technical foundations.">
 
-<img src="assets/matrix/stack.svg" width="100%" alt="Technology stack with brand logos in seven groups: languages, front end and mobile, back end, data, delivery and quality, workstation and applied AI. Full list in the text version below.">
+<img src="assets/matrix/stack.svg" width="100%" alt="Technology stack. Languages: Java, TypeScript (in production), JavaScript, PHP, SQL, Python, C and C++ (learning). Front end and mobile: React, Tailwind CSS, Vite, Three.js, Leaflet and PWA (in production), Angular, React Native, Expo, HTML5, CSS3, Bootstrap, JavaFX. Back end: Node.js, Express, GraphQL, Apollo, Socket.io, Spring Boot, Spring Security, Laravel, WordPress. Data: MySQL, MariaDB, MongoDB, Mongoose, Firebase, Supabase, IndexedDB with Dexie and Zod (in production), JPA and Hibernate, JDBC. Delivery and quality: Git, GitHub Actions, Cloudflare Pages, Vitest and Playwright (in production), Docker, JUnit, Postman, Swagger, Maven. Workstation: VS Code, IntelliJ IDEA, Visual Studio 2022, VirtualBox, Hyper-V, Windows, Linux. Applied AI: Claude and Claude Code, ChatGPT, Codex, Gemini, DeepSeek, Microsoft Copilot, Suno AI, AI agents.">
 
-<details>
-<summary><b>Text version</b></summary>
-<br>
+<img src="assets/matrix/applied-ai.svg" width="100%" alt="Applied AI. AI is part of my workflow, not a substitute for engineering judgement. In Forja the training plan comes from a deterministic, tested rule engine by design; AI stays at the edges: a Q&A assistant that runs a small model on the device (WebLLM), can use Gemini in the cloud and falls back to a curated glossary. Day to day I use Claude, ChatGPT, Codex, DeepSeek, Gemini and Copilot for coding support, research, prompt design and automation, and Suno AI and other media tools for creative work.">
 
-| Group | Technologies (● in production · ◌ learning) |
-|:--|:--|
-| **Languages** | Java · TypeScript ● · JavaScript · PHP · SQL · Python ◌ · C ◌ · C++ ◌ |
-| **Front end & mobile** | React ● · Angular · React Native · Expo · HTML5 · CSS3 · Tailwind CSS ● · Bootstrap · Vite ● · Three.js ● · Leaflet ● · PWA ● · JavaFX |
-| **Back end** | Node.js · Express · GraphQL · Apollo · Socket.io · Spring Boot · Spring Security · Laravel · WordPress |
-| **Data** | MySQL · MariaDB · MongoDB · Mongoose · Firebase · Supabase ● · IndexedDB · Dexie ● · Zod ● · JPA · Hibernate · JDBC |
-| **Delivery & quality** | Git · GitHub Actions ● · Docker · Cloudflare Pages ● · Vitest ● · Playwright ● · JUnit · Postman · Swagger · Maven |
-| **Workstation** | VS Code · IntelliJ IDEA · Visual Studio 2022 · VirtualBox · Hyper-V · Windows · Linux |
-| **Applied AI** | Claude · Claude Code · ChatGPT · Codex (OpenAI) · Gemini · DeepSeek · Microsoft Copilot · Suno AI · AI agents |
+<img src="assets/matrix/transcript.svg" width="100%" alt="DAW transcript, grade average 9.29/10, 18 modules passed: FP.402 Sustainability 9.9; FP.438 Company operating system 9.7; FP.439 Database design and programming 9.7; FP.044 English B1.1 9.6; FP.063 Graphic design 9.6; FP.447 Object-oriented programming with database access 9.6; FP.437 Digital skills 9.6; FP.448 Back-end with PHP, MVC frameworks and content management 9.5; FP.450 Full-stack JavaScript 9.4; FP.038 Programming fundamentals 9.0; FP.055 Introduction to databases 8.9; FP.446 Object-oriented programming 8.9; FP.440 Custom commands for the system 8.8; FP.054 Operating system configuration 8.7; FP.415 Digitalisation 8.2; FP.417, FP.418 and FP.419 recognised; FP.406 internship, FP.449 Java back-end and FP.451 mobile front-end in progress.">
 
-</details>
-
-## Applied AI
-
-AI is part of my workflow, not a substitute for engineering judgement. In **Forja** the training plan comes from a deterministic, tested rule engine by design; AI stays at the edges: a Q&A assistant that runs a small model on the device (WebLLM), can use Gemini in the cloud and falls back to a curated glossary. Day to day I use Claude, ChatGPT, Codex, DeepSeek, Gemini and Copilot for coding support, research, prompt design and automation, and Suno AI and other media tools for creative work.
-
-<details>
-<summary><b>AI areas and workflows</b></summary>
-<br>
-
-| Area | Focus |
-|:--|:--|
-| **Applied AI** | Coding support, structured workflows, and productivity |
-| **AI assistants** | Claude, ChatGPT, Codex, DeepSeek, Gemini, and Copilot in learning and development processes |
-| **AI agents** | Practical experimentation for automation, task support, reasoning workflows, and process optimization |
-| **Media tools** | AI tools for photo editing, video editing, file and document processing |
-| **Creative workflows** | AI-assisted music, content creation, and digital media workflows, including tools such as Suno AI |
-| **Continuous exploration** | Automation, prompt design, and practical AI integration |
-
-</details>
-
-## Telemetry
-
-Rendered every day by a [GitHub Action](.github/workflows/profile-cards.yml) straight from the GitHub API — no third-party stats services, no trackers.
-
-<img src="assets/telemetry/telemetry.svg" width="100%" alt="Development telemetry, updated daily: contributions and commits in the last 12 months, pull requests, public repositories, languages across all public repositories and the latest pushes.">
-
-## Contact
-
-**[erickcollrodriguez@gmail.com](mailto:erickcollrodriguez@gmail.com)** · [Portfolio V2](https://erickcoll.github.io/Portfolio-V2/) · [CV (PDF, Spanish)](cv/Erick-Coll-Rodriguez-CV-ES.pdf) · Girona, Catalunya
+<a href=".github/workflows/profile-cards.yml"><img src="assets/telemetry/telemetry.svg" width="100%" alt="Development telemetry, rendered every day by a GitHub Action from the GitHub API, with no third-party stats services and no trackers: contributions and commits in the last 12 months, pull requests, public repositories, languages across all public repositories and the latest pushes."></a>
 
 <img src="assets/matrix/signature.svg" width="100%" alt="Discipline builds consistency. Consistency builds skill. Skill builds value. Building my path through discipline, technology and continuous growth.">
+
+<p>
+  <a href="https://erickcoll.github.io/Portfolio-V2/"><img src="assets/matrix/cta-portfolio.svg" height="60" alt="Portfolio — erickcoll.github.io/Portfolio-V2"></a>
+  <a href="cv/Erick-Coll-Rodriguez-CV-ES.pdf"><img src="assets/matrix/cta-cv.svg" height="60" alt="Curriculum — PDF, Spanish"></a>
+  <a href="mailto:erickcollrodriguez@gmail.com"><img src="assets/matrix/cta-email.svg" height="60" alt="Email — erickcollrodriguez@gmail.com"></a>
+</p>
+
+</div>

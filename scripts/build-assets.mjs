@@ -1,6 +1,6 @@
 // Builds the static SVG assets of the profile README from scripts/data/profile.mjs.
 // Usage: npm install && npm run build:assets
-// Style: "the Matrix" — phosphor green on black, digital rain, decoding text, glitches, CRT finish.
+// Style: "the Matrix" in electric blue on black, digital rain, decoding text, glitches, CRT finish.
 // Text is drawn from glyph outlines (see build-glyphs.mjs). Technology marks are the original
 // full-colour logos from Devicon (MIT), or Simple Icons (CC0) in their brand colour.
 // Every random choice comes from a seeded generator, so builds are reproducible.
@@ -14,7 +14,7 @@ writeGlyphs();
 const {
   M, Type, textWidth, wrap, rng, rainChar, rain, crt, terminal, statusTag, prompt, svgDocument, r1, r2,
 } = await import("./lib/design.mjs");
-const { PROFILE, CTAS, ICONS, STACK, FEATURED, LINES, PATH } = await import("./data/profile.mjs");
+const { PROFILE, CTAS, ICONS, STACK, FEATURED, LINES, PATH, PRODUCT_LINKS, OTHER_PROJECTS, ABOUT, NOW, GRADES, AI } = await import("./data/profile.mjs");
 
 const ROOT = new URL("../", import.meta.url);
 const W = 1200;
@@ -112,7 +112,7 @@ const write = async (path, svg) => {
   console.log(`wrote ${path} (${(Buffer.byteLength(svg) / 1024).toFixed(1)} KB)`);
 };
 
-// Box with phosphor corner brackets.
+// Box with glowing corner brackets.
 function box(x, y, w, h, { fill = M.panel2, opacity = 0.85, corner = 9, stroke = M.line2, accent = M.g } = {}) {
   const c = corner;
   const brackets = [
@@ -548,6 +548,249 @@ ${term.front}`;
 }
 
 // ---------------------------------------------------------------------------------------------
+// Shared panel shell: terminal frame, faint rain, CRT finish.
+
+function shell(type, H, { title, status, statusColor, seed, body, style = "", defs = "", desc, name }) {
+  const term = terminal(type, W, H, { title, status, statusColor });
+  const fx = crt(W, H);
+  const bg = rain(type, { y: term.top, w: W, h: H - term.top, seed, density: 0.4, opacity: 0.12, id: "bg" });
+  return svgDocument({
+    width: W, height: H, type, defs: term.defs + fx.defs + defs, desc, title: name,
+    style: `${bg.style}${fx.style}${DECODE_STYLE} .glowtxt { filter: url(#glow-soft); }${style}`,
+    body: `${term.back}<g clip-path="url(#crt-clip)">${bg.svg}</g>${body}${fx.body}${term.front}`,
+  });
+}
+
+function paragraph(type, text, x, y, width, { size = 16, lh = 26, fill = M.text2 } = {}) {
+  let out = "";
+  const lines = wrap(text, "term", size, width);
+  lines.forEach((l, i) => (out += type.run(l, { x, y: y + i * lh, size, face: "term", fill })));
+  return { svg: out, bottom: y + (lines.length - 1) * lh };
+}
+
+// Block meter: n cells, `lit` of them bright.
+function meter(x, y, lit, cells = 20, { w = 7, gap = 2, h = 11 } = {}) {
+  let out = "";
+  for (let k = 0; k < cells; k++) {
+    const on = k < lit;
+    out += `<rect x="${r1(x + k * (w + gap))}" y="${r1(y - h)}" width="${w}" height="${h}" fill="${on ? M.g : M.dim}"${on ? "" : ' fill-opacity=".55"'}/>`;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// About
+
+function aboutPanel() {
+  const type = new Type();
+  let body = "";
+  body += prompt(type, { x: PAD, y: 98, label: "PROFILE", w: W - PAD * 2 });
+  body += decode(type, "ABOUT", { x: PAD - 2, y: 158, size: 40, start: 0.3, seed: 151, filter: "glow-strong" });
+  const colW = 590;
+  const p1 = paragraph(type, ABOUT.intro, PAD, 206, colW, { fill: M.text, size: 16.5 });
+  body += p1.svg;
+  const p2 = paragraph(type, ABOUT.training, PAD, p1.bottom + 40, colW, { size: 15.5, lh: 25 });
+  body += p2.svg;
+
+  // Key facts.
+  const fx0 = 710;
+  const fw = W - PAD - fx0;
+  ABOUT.facts.forEach(([k, v], i) => {
+    const y = 192 + i * 70;
+    body += box(fx0, y, fw, 58, { fill: M.bg, opacity: 0.8 });
+    body += type.run(k, { x: fx0 + 18, y: y + 23, size: 11.5, face: "term", tracking: 0.16, fill: M.text3 });
+    body += type.run(v, { x: fx0 + 18, y: y + 45, size: 16, face: "display", fill: M.hi });
+  });
+  let y = Math.max(p2.bottom + 30, 192 + ABOUT.facts.length * 70) + 30;
+
+  // Experience.
+  body += prompt(type, { x: PAD, y, label: "TRANSFERABLE EXPERIENCE · 7+ YEARS", w: W - PAD * 2 });
+  y += 40;
+  const maxYears = Math.max(...ABOUT.experience.map((e) => e[2]));
+  ABOUT.experience.forEach(([company, focus, years], i) => {
+    const ry = y + i * 40;
+    body += type.run(`0${i + 1}`, { x: PAD, y: ry, size: 13, face: "term", fill: M.g });
+    body += type.run(company, { x: PAD + 36, y: ry, size: 16, face: "display", fill: M.hi });
+    body += type.run(focus, { x: 420, y: ry, size: 15, face: "term", fill: M.text2 });
+    body += meter(760, ry, Math.round((years / maxYears) * 30), 30, { w: 7, gap: 2 });
+    body += type.run(`${years} ${years === 1 ? "yr" : "yrs"}`, { x: W - PAD, y: ry, size: 15, face: "term", fill: M.g, anchor: "end" });
+    body += `<path d="M${PAD} ${ry + 15.5}H${W - PAD}" stroke="${M.line}" stroke-dasharray="2 4"/>`;
+  });
+  y += ABOUT.experience.length * 40 + 30;
+
+  // Principles.
+  body += prompt(type, { x: PAD, y, label: "OPERATING PRINCIPLES", w: W - PAD * 2 });
+  y += 26;
+  let px = PAD;
+  let py = y;
+  for (const pr of ABOUT.principles) {
+    const tw = textWidth(pr, "term", 14.5) + 36;
+    if (px + tw > W - PAD) {
+      px = PAD;
+      py += 46;
+    }
+    body += `<rect x="${r1(px) + 0.5}" y="${py + 0.5}" width="${r1(tw) - 1}" height="33" fill="${M.g}" fill-opacity=".06" stroke="${M.line2}"/>`;
+    body += type.run([{ t: "+ ", fill: M.g }, { t: pr, fill: M.text }], { x: px + 14, y: py + 22, size: 14.5, face: "term" });
+    px += tw + 12;
+  }
+  const H = py + 33 + 40;
+  return shell(type, H, {
+    title: "~/erick — cat about.txt", status: "PROFILE LOADED", seed: 160, body, name: "About",
+    desc: `${ABOUT.intro} ${ABOUT.training} ${ABOUT.facts.map(([k, v]) => `${k.toLowerCase()}: ${v}`).join("; ")}. Experience: ${ABOUT.experience.map(([c, f, y]) => `${c}, ${f}, ${y} years`).join("; ")}. Operating principles: ${ABOUT.principles.join(", ")}.`,
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Now and roadmap
+
+function nowPanel() {
+  const type = new Type();
+  let body = "";
+  body += prompt(type, { x: PAD, y: 98, label: "CURRENT STATUS", w: W - PAD * 2 });
+  body += decode(type, "NOW", { x: PAD - 2, y: 158, size: 40, start: 0.3, seed: 171, filter: "glow-strong" });
+  const cw = (W - PAD * 2 - 20) / 2;
+  NOW.status.forEach(([k, line, state], i) => {
+    const x = PAD + i * (cw + 20);
+    const y = 192;
+    body += box(x, y, cw, 118, { fill: M.bg, opacity: 0.82 });
+    body += type.run(k, { x: x + 22, y: y + 32, size: 13, face: "term", tracking: 0.2, fill: M.g });
+    body += paragraph(type, line, x + 22, y + 62, cw - 44, { size: 15.5, lh: 23, fill: M.text }).svg;
+    body += statusTag(type, { x: x + cw - 22, y: y + 32, label: state, anchor: "end", size: 12 });
+  });
+  let y = 362;
+  body += prompt(type, { x: PAD, y, label: "ROADMAP · TODO", w: W - PAD * 2 });
+  y += 42;
+  NOW.roadmap.forEach((item, i) => {
+    body += type.run([{ t: "[ ] ", fill: M.g }, { t: item, fill: M.text }], { x: PAD, y: y + i * 34, size: 16, face: "term" });
+    body += type.run(`#${String(i + 1).padStart(2, "0")}`, { x: W - PAD, y: y + i * 34, size: 13, face: "term", fill: M.text3, anchor: "end" });
+  });
+  const H = y + (NOW.roadmap.length - 1) * 34 + 44;
+  return shell(type, H, {
+    title: "~/now — systemctl status erick", status: "ACTIVE", seed: 180, body, name: "Now",
+    desc: `${NOW.status.map(([k, l, s]) => `${k}: ${l} (${s})`).join(". ")}. Roadmap: ${NOW.roadmap.join("; ")}.`,
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Transcript
+
+function transcriptPanel() {
+  const type = new Type();
+  let body = "";
+  body += prompt(type, { x: PAD, y: 98, label: "DAW · UOC · MODULES AND GRADES", w: W - PAD * 2 });
+  body += decode(type, "TRANSCRIPT", { x: PAD - 2, y: 158, size: 40, start: 0.3, seed: 191, filter: "glow-strong" });
+  body += `<g filter="url(#glow)">${type.run("9.29", { x: W - PAD - 42, y: 158, size: 40, face: "display", fill: M.g, anchor: "end" })}</g>`;
+  body += type.run("/10", { x: W - PAD, y: 158, size: 18, face: "term", fill: M.text3, anchor: "end" });
+  body += type.run("GRADE AVERAGE · 18 MODULES PASSED", { x: W - PAD, y: 182, size: 11.5, face: "term", tracking: 0.14, fill: M.text2, anchor: "end" });
+  let y = 228;
+  GRADES.forEach(([code, name, grade], i) => {
+    const ry = y + i * 32;
+    if (i % 2 === 0) body += `<rect x="${PAD - 10}" y="${ry - 21}" width="${W - PAD * 2 + 20}" height="32" fill="${M.g}" fill-opacity=".035"/>`;
+    body += type.run(code, { x: PAD, y: ry, size: 14, face: "term", fill: M.g });
+    body += type.run(name, { x: PAD + 80, y: ry, size: 15, face: "term", fill: typeof grade === "number" ? M.text : M.text2 });
+    if (typeof grade === "number") {
+      body += meter(820, ry, Math.round(grade * 2), 20, { w: 8, gap: 3, h: 11 });
+      body += `<g${grade >= 9.5 ? ' filter="url(#glow-soft)"' : ""}>${type.run(grade.toFixed(1), { x: W - PAD, y: ry, size: 16, face: "display", fill: grade >= 9.5 ? M.hi : M.g, anchor: "end" })}</g>`;
+    } else {
+      const label = grade === "REC" ? "RECOGNISED" : "IN PROGRESS";
+      body += grade === "RUN"
+        ? statusTag(type, { x: W - PAD, y: ry, label, anchor: "end", size: 12.5 })
+        : type.run(label, { x: W - PAD, y: ry, size: 12.5, face: "term", tracking: 0.16, fill: M.text3, anchor: "end" });
+    }
+  });
+  const H = y + (GRADES.length - 1) * 32 + 44;
+  return shell(type, H, {
+    title: "~/uoc/daw — cat transcript.csv", status: "AVG 9.29 / 10", seed: 200, body, name: "DAW modules and grades",
+    desc: `Grade average 9.29 out of 10, 18 modules passed. ${GRADES.map(([c, n, g]) => `${c} ${n}: ${g === "REC" ? "recognised" : g === "RUN" ? "in progress" : g}`).join("; ")}.`,
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Applied AI
+
+function aiPanel() {
+  const type = new Type();
+  let body = "";
+  body += prompt(type, { x: PAD, y: 98, label: "AI IN THE WORKFLOW · HUMAN IN THE LOOP", w: W - PAD * 2 });
+  body += decode(type, "APPLIED AI", { x: PAD - 2, y: 158, size: 40, start: 0.3, seed: 211, filter: "glow-strong" });
+  const p1 = paragraph(type, AI.intro, PAD, 206, W - PAD * 2, { fill: M.text, size: 16.5 });
+  body += p1.svg;
+  const p2 = paragraph(type, "Day to day I use Claude, ChatGPT, Codex, DeepSeek, Gemini and Copilot for coding support, research, prompt design and automation, and Suno AI and other media tools for creative work.", PAD, p1.bottom + 34, W - PAD * 2, { size: 15.5, lh: 25 });
+  body += p2.svg;
+  let y = p2.bottom + 40;
+  const cols = 3;
+  const gap = 16;
+  const cw = (W - PAD * 2 - gap * (cols - 1)) / cols;
+  const ch = 118;
+  AI.areas.forEach(([k, v], i) => {
+    const x = PAD + (i % cols) * (cw + gap);
+    const by = y + Math.floor(i / cols) * (ch + gap);
+    body += box(x, by, cw, ch, { fill: M.bg, opacity: 0.82 });
+    body += type.run(`[${k}]`, { x: x + 20, y: by + 30, size: 13, face: "term", tracking: 0.14, fill: M.g });
+    body += paragraph(type, v, x + 20, by + 58, cw - 40, { size: 14.5, lh: 22, fill: M.text }).svg;
+  });
+  y += 2 * ch + gap + 46;
+  body += prompt(type, { x: PAD, y, label: "TOOLS", w: W - PAD * 2 });
+  const row = techRow(type, AI.tools, PAD, y + 44, W - PAD * 2, { gap: 30 });
+  body += row.svg;
+  const H = y + 44 + row.height;
+  return shell(type, H, {
+    title: "~/ai — cat policy.md", status: "HUMAN IN THE LOOP", seed: 220, body, name: "Applied AI",
+    desc: `${AI.intro} Areas: ${AI.areas.map(([k, v]) => `${k.toLowerCase()}: ${v}`).join("; ")}.`,
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Link chips: small terminal buttons, all rendered at the same height in the README.
+
+function chipWidth(label, { head = false, sub } = {}) {
+  const tw = textWidth(label.toUpperCase(), head ? "display" : "term", 15, head ? 0.06 : 0.1);
+  const sw = sub ? textWidth(sub, "term", 13) + 14 : 0;
+  return Math.ceil(tw + sw + (head ? 40 : 62));
+}
+
+function chip(label, { head = false, sub, width } = {}) {
+  const type = new Type();
+  const h = 44;
+  const size = 15;
+  const text = label.toUpperCase();
+  const tw = textWidth(text, head ? "display" : "term", size, head ? 0.06 : 0.1);
+  const sw = sub ? textWidth(sub, "term", 13) + 14 : 0;
+  const w = width ?? Math.ceil(tw + sw + (head ? 40 : 62));
+  const body = head
+    ? `<rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" fill="${M.g}" fill-opacity=".14" stroke="${M.g}"/>
+${type.run(text, { x: w / 2, y: 28, size, face: "display", tracking: 0.06, fill: M.hi, anchor: "middle" })}`
+    : `<rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" fill="${M.panel}" stroke="${M.line2}"/>
+<path d="M0 8V0H8M${w - 8} ${h}H${w}V${h - 8}" stroke="${M.g}" stroke-width="1.6"/>
+${type.run(">", { x: 14, y: 28, size, face: "term", fill: M.g })}
+${type.run(text, { x: 30, y: 28, size, face: "term", tracking: 0.1, fill: M.text })}
+${sub ? type.run(sub, { x: 30 + tw + 14, y: 28, size: 13, face: "term", fill: M.text3 }) : ""}
+${type.run("↗", { x: w - 12, y: 28, size, face: "term", fill: M.g, anchor: "end" })}`;
+  return svgDocument({ width: w, height: h, type, body, title: label, desc: sub ? `${label} — ${sub}` : label });
+}
+
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function chips() {
+  const out = {};
+  for (const [product, links] of Object.entries(PRODUCT_LINKS)) {
+    for (const [label] of links) out[`chips/${product}-${slug(label)}`] = () => chip(label);
+  }
+  // One width for every line label and one for every iteration, so the rows form a grid.
+  const headW = Math.max(...[...LINES, ...OTHER_PROJECTS].map((l) => chipWidth(l.name, { head: true })));
+  const stepW = Math.max(...LINES.flatMap((l) => l.steps.map((s) => chipWidth(s.p, { sub: s.title }))));
+  for (const line of LINES) {
+    out[`chips/${line.slug}`] = () => chip(line.name, { head: true, width: headW });
+    for (const s of line.steps) out[`chips/${line.slug}-${s.p.toLowerCase()}`] = () => chip(s.p, { sub: s.title, width: stepW });
+  }
+  for (const p of OTHER_PROJECTS) {
+    out[`chips/${slug(p.name)}`] = () => chip(p.name, { head: true, width: headW });
+    for (const [label] of p.links) out[`chips/${slug(p.name)}-${slug(label)}`] = () => chip(label);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
 
 const ASSETS = {
   hero,
@@ -557,10 +800,15 @@ const ASSETS = {
   stack: stackPanel,
   trajectory: pathPanel,
   signature,
+  about: aboutPanel,
+  now: nowPanel,
+  transcript: transcriptPanel,
+  "applied-ai": aiPanel,
   ...Object.fromEntries(CTAS.map((c, i) => [c.file, () => cta(c, i)])),
+  ...chips(),
 };
 
-for (const dir of ["dark", "light", "hero", "modules", "panels", "ui"]) await rm(new URL(`assets/${dir}`, ROOT), { recursive: true, force: true });
+for (const dir of ["dark", "light", "hero", "modules", "panels", "ui", "matrix"]) await rm(new URL(`assets/${dir}`, ROOT), { recursive: true, force: true });
 for (const [name, build] of Object.entries(ASSETS)) {
   markId = 0;
   await write(`assets/matrix/${name}.svg`, build());
