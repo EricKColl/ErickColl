@@ -272,7 +272,7 @@ export const LINES = [
 ];
 
 export const PATH = [
-  { index: "01", title: "Operations", lines: ["7+ years · 4 companies", "administration · operations · service"], state: "done" },
+  { index: "01", title: "Operations", lines: ["7+ years · 4 companies", "admin · ops · customer service"], state: "done" },
   { index: "02", title: "DAW · UOC", lines: ["grade average 9.29 / 10", "18 modules passed"], state: "done" },
   { index: "03", title: "Products", lines: ["2 live PWAs", "5 team product lines"], state: "done" },
   { index: "04", title: "Internship", lines: ["DAW work-based training", "open · dates to be agreed"], state: "next" },

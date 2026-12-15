@@ -1,14 +1,11 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/dark/hero.svg">
-  <img src="assets/light/hero.svg" width="100%" alt="Erick Coll Rodríguez — full-stack developer in training, open to a DAW internship. Girona, Catalunya. Final semester of Web Application Development at the UOC, grade average 9.29/10, 7+ years of professional experience, 2 products in production, 5 team product lines.">
-</picture>
+<img src="assets/matrix/hero.svg" width="100%" alt="Erick Coll Rodríguez — full-stack developer in training, open to a DAW internship. Girona, Catalunya. Final semester of Web Application Development at the UOC, grade average 9.29/10, 7+ years of professional experience, 2 products in production, 5 team product lines.">
 
 <p>
-  <a href="https://erickcoll.github.io/Portfolio-V2/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/cta-portfolio.svg"><img src="assets/light/cta-portfolio.svg" height="56" alt="Portfolio — erickcoll.github.io/Portfolio-V2"></picture></a>
-  <a href="cv/Erick-Coll-Rodriguez-CV-ES.pdf"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/cta-cv.svg"><img src="assets/light/cta-cv.svg" height="56" alt="Curriculum — PDF, Spanish"></picture></a>
-  <a href="mailto:erickcollrodriguez@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/cta-email.svg"><img src="assets/light/cta-email.svg" height="56" alt="Email — erickcollrodriguez@gmail.com"></picture></a>
+  <a href="https://erickcoll.github.io/Portfolio-V2/"><img src="assets/matrix/cta-portfolio.svg" height="60" alt="Portfolio — erickcoll.github.io/Portfolio-V2"></a>
+  <a href="cv/Erick-Coll-Rodriguez-CV-ES.pdf"><img src="assets/matrix/cta-cv.svg" height="60" alt="Curriculum — PDF, Spanish"></a>
+  <a href="mailto:erickcollrodriguez@gmail.com"><img src="assets/matrix/cta-email.svg" height="60" alt="Email — erickcollrodriguez@gmail.com"></a>
 </p>
 
 <p>
@@ -33,13 +30,13 @@ I build software the way I learned to run operations: with structure, ownership 
 
 ## Selected work
 
-<a href="https://hotelscout.pages.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/project-hotelscout.svg"><img src="assets/light/project-hotelscout.svg" width="100%" alt="HotelScout, hotel finder PWA. Architecture: React PWA → Cloudflare Pages Functions proxy → OpenStreetMap (Nominatim and Overpass). 95 unit and integration tests, 23 end-to-end tests, 0 axe violations, 0 npm audit findings."></picture></a>
+<a href="https://hotelscout.pages.dev"><img src="assets/matrix/project-hotelscout.svg" width="100%" alt="HotelScout, hotel finder PWA. Architecture: React PWA → Cloudflare Pages Functions proxy → OpenStreetMap (Nominatim and Overpass). 95 unit and integration tests, 23 end-to-end tests, 0 axe violations, 0 npm audit findings."></a>
 
 **[HotelScout](https://github.com/EricKColl/hotelscout)** — Progressive Web App that finds real accommodation near a station, an airport or an address with OpenStreetMap data: interactive map, filters, favourites and a Booking.com search link. No accounts, no trackers, €0 running cost.<br>
 **[hotelscout.pages.dev →](https://hotelscout.pages.dev)** · [Source](https://github.com/EricKColl/hotelscout) · [CI](https://github.com/EricKColl/hotelscout/actions/workflows/ci.yml)<br>
 <sub>React · TypeScript · Vite · Tailwind CSS · Leaflet · TanStack Query · Zod · Vitest · Playwright · Cloudflare Pages · PWA</sub>
 
-<a href="https://forja-13u.pages.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/project-forja.svg"><img src="assets/light/project-forja.svg" width="100%" alt="Forja, personal gym training PWA. Architecture: React 19 interface → deterministic rule engine in TypeScript → IndexedDB on the device, with optional Supabase sync, a 3D anatomy model loaded on demand and an AI Q&A assistant."></picture></a>
+<a href="https://forja-13u.pages.dev"><img src="assets/matrix/project-forja.svg" width="100%" alt="Forja, personal gym training PWA. Architecture: React 19 interface → deterministic rule engine in TypeScript → IndexedDB on the device, with optional Supabase sync, a 3D anatomy model loaded on demand and an AI Q&A assistant."></a>
 
 **[Forja](https://github.com/EricKColl/LeriFitness)** — local-first PWA for personalised gym training. Workout plans come from a deterministic, unit-tested rule engine based on evidence-backed training principles — no AI decides your plan. Works offline, installs from the browser and keeps health data on the device, with an interactive 3D anatomy model and optional cloud sync.<br>
 **[forja-13u.pages.dev →](https://forja-13u.pages.dev)** · [Source](https://github.com/EricKColl/LeriFitness) (repo: LeriFitness) · [CI](https://github.com/EricKColl/LeriFitness/actions/workflows/ci.yml) · [Production smoke tests](https://github.com/EricKColl/LeriFitness/actions/workflows/smoke.yml)<br>
@@ -49,10 +46,7 @@ I build software the way I learned to run operations: with structure, ownership 
 
 Team projects of the DAW degree at the UOC. Each line is delivered in iterations, one repository per delivery.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/dark/product-lines.svg">
-  <img src="assets/light/product-lines.svg" width="100%" alt="Team product lines, newest first. Equipo Basket: Angular SPA → Cloud Firestore in real time → React Native app → push notifications. Biblioteca: Spring Boot base → MVC with JPA → Spring Security → REST API with JWT. ReparaYa: PHP MVC → Laravel 12 → WordPress. JobConnect: Bootstrap UI → HTML5 APIs → GraphQL API → full stack with JWT and Socket.io. Online Store: Java OOP → MVC console app → JPA and Hibernate → JavaFX.">
-</picture>
+<img src="assets/matrix/product-lines.svg" width="100%" alt="Team product lines, newest first. Equipo Basket: Angular SPA → Cloud Firestore in real time → React Native app → push notifications. Biblioteca: Spring Boot base → MVC with JPA → Spring Security → REST API with JWT. ReparaYa: PHP MVC → Laravel 12 → WordPress. JobConnect: Bootstrap UI → HTML5 APIs → GraphQL API → full stack with JWT and Socket.io. Online Store: Java OOP → MVC console app → JPA and Hibernate → JavaFX.">
 
 - **Equipo Basket** · *FP.451, team of 4 — coordination and integration; I set up each iteration's base (project, Firebase, environment and build)* — a basketball team roster that grew from an **Angular** single-page app into a **Cloud Firestore** real-time app with uploads and offline PWA, then a **React Native + Expo** mobile app on the same live data, and finally **push notifications with Firebase Cloud Messaging** on web and Android, sent by a Node.js service.<br>
   [Producto 1](https://github.com/EricKColl/FP.451-Producto1) → [Producto 2](https://github.com/EricKColl/FP.451-Producto2) → [Producto 3](https://github.com/EricKColl/FP.451-Producto3) → [Producto 4](https://github.com/EricKColl/FP.451-Producto4)<br>
@@ -100,10 +94,7 @@ Team projects of the DAW degree at the UOC. Each line is delivered in iterations
 
 ## About
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/dark/trajectory.svg">
-  <img src="assets/light/trajectory.svg" width="100%" alt="Trajectory: 01 Operations, 7+ years in 4 companies → 02 DAW at the UOC, grade average 9.29/10, 18 modules passed → 03 Products, 2 live PWAs and 5 team product lines → 04 Internship, DAW work-based training, open, dates to be agreed.">
-</picture>
+<img src="assets/matrix/trajectory.svg" width="100%" alt="Trajectory: 01 Operations, 7+ years in 4 companies → 02 DAW at the UOC, grade average 9.29/10, 18 modules passed → 03 Products, 2 live PWAs and 5 team product lines → 04 Internship, DAW work-based training, open, dates to be agreed.">
 
 My training covers **programming**, **modern web technologies**, **backend and frontend development**, **databases**, **operating systems**, **virtualization** and **containerization**, built through hands-on projects and continuous learning; I also work with **Java**, **C++**, **PHP**, **WordPress**, **Laravel**, **Docker**, **VirtualBox** and **Hyper-V**. Main direction: **full-stack development**; extra focus: **applied AI**, AI agents, productivity workflows and prompt design. The goal: grow into a versatile developer who builds **useful, scalable and well-structured solutions**.
 
@@ -152,10 +143,7 @@ My training covers **programming**, **modern web technologies**, **backend and f
 
 A green dot marks technologies in the shipped **HotelScout** and **Forja** codebases (runtime, build, tests or CI); the rest are used in coursework and team projects; dimmed ones are still being learned.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/dark/stack.svg">
-  <img src="assets/light/stack.svg" width="100%" alt="Technology stack with brand logos in seven groups: languages, front end and mobile, back end, data, delivery and quality, workstation and applied AI. Full list in the text version below.">
-</picture>
+<img src="assets/matrix/stack.svg" width="100%" alt="Technology stack with brand logos in seven groups: languages, front end and mobile, back end, data, delivery and quality, workstation and applied AI. Full list in the text version below.">
 
 <details>
 <summary><b>Text version</b></summary>
@@ -196,16 +184,10 @@ AI is part of my workflow, not a substitute for engineering judgement. In **Forj
 
 Rendered every day by a [GitHub Action](.github/workflows/profile-cards.yml) straight from the GitHub API — no third-party stats services, no trackers.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/telemetry/telemetry-dark.svg">
-  <img src="assets/telemetry/telemetry-light.svg" width="100%" alt="Development telemetry, updated daily: contributions and commits in the last 12 months, pull requests, public repositories, languages across all public repositories and the latest pushes.">
-</picture>
+<img src="assets/telemetry/telemetry.svg" width="100%" alt="Development telemetry, updated daily: contributions and commits in the last 12 months, pull requests, public repositories, languages across all public repositories and the latest pushes.">
 
 ## Contact
 
 **[erickcollrodriguez@gmail.com](mailto:erickcollrodriguez@gmail.com)** · [Portfolio V2](https://erickcoll.github.io/Portfolio-V2/) · [CV (PDF, Spanish)](cv/Erick-Coll-Rodriguez-CV-ES.pdf) · Girona, Catalunya
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/dark/signature.svg">
-  <img src="assets/light/signature.svg" width="100%" alt="Discipline builds consistency. Consistency builds skill. Skill builds value. Building my path through discipline, technology and continuous growth.">
-</picture>
+<img src="assets/matrix/signature.svg" width="100%" alt="Discipline builds consistency. Consistency builds skill. Skill builds value. Building my path through discipline, technology and continuous growth.">

@@ -1,10 +1,10 @@
-// Generates the live telemetry panel (assets/telemetry/telemetry-{dark,light}.svg) from the GitHub API,
-// in the same design system as the static assets, so the README depends on no third-party stats service.
+// Generates the live telemetry panel (assets/telemetry/telemetry.svg) from the GitHub API, in the same
+// design system as the static assets, so the README depends on no third-party stats service.
 // Usage:  GITHUB_TOKEN=... node scripts/generate-cards.mjs
 //         node scripts/generate-cards.mjs --preview   (synthetic data → .preview/, no network)
 
 import { mkdir, writeFile } from "node:fs/promises";
-import { THEMES, Type, textWidth, svgDocument, panel, eyebrow, hairline, vline, r1 } from "./lib/design.mjs";
+import { M, Type, textWidth, svgDocument, rain, crt, terminal, prompt, r1 } from "./lib/design.mjs";
 
 const USERNAME = "EricKColl";
 const LANGS_COUNT = 6;
@@ -24,11 +24,11 @@ const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "
 const fmt = new Intl.NumberFormat("en-US");
 
 // Linguist colours are tuned for white backgrounds; lift the darkest ones on the dark theme.
-function visible(hex, t) {
+function visible(hex) {
   const n = parseInt(hex.slice(1), 16);
   const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   const lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
-  if (t.name === "light" || lum >= 0.3) return hex;
+  if (lum >= 0.3) return hex;
   const mix = rgb.map((c) => Math.round(c + (255 - c) * 0.4));
   return `#${mix.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
@@ -152,104 +152,87 @@ function fit(text, face, size, maxW) {
   return `${s}…`;
 }
 
-export function renderTelemetry(model, t) {
+export function renderTelemetry(model) {
   const W = 1200;
   const PAD = 64;
-  const H = 440;
+  const H = 470;
   const type = new Type();
-  const frame = panel(t, W, H, { aura: [0.12, 0], auraSize: 0.35 });
   let body = "";
-  body += eyebrow(type, t, { x: PAD, y: 78, label: "DEVELOPMENT TELEMETRY" });
-  body += type.run(syncLabel(model), { x: W - PAD, y: 78, size: 10.5, face: "mono", tracking: 0.18, fill: t.text3, anchor: "end" });
-  const top = 116;
-  body += hairline(t, PAD, top, W - PAD);
+  body += prompt(type, { x: PAD, y: 98, label: "DEVELOPMENT TELEMETRY · LIVE FEED", w: W - PAD * 2 });
+  const top = 130;
 
-  // Four figures, two by two.
+  // Four counters.
   const figures = [
     [model.contributions, "CONTRIBUTIONS", "last 12 months"],
     [model.commits, "COMMITS", "last 12 months"],
     [model.prs, "PULL REQUESTS", "all time"],
-    [model.publicRepos, "PUBLIC REPOSITORIES", "owned · no forks"],
+    [model.publicRepos, "PUBLIC REPOS", "owned · no forks"],
   ];
-  const fx = PAD;
-  const fw = 190;
+  const fw = 196;
   figures.forEach(([value, label, sub], i) => {
-    const x = fx + (i % 2) * (fw + 20);
-    const y = top + 44 + Math.floor(i / 2) * 130;
-    body += type.run(label, { x, y, size: 10, face: "mono", tracking: 0.18, fill: t.text3 });
-    body += type.run(fmt.format(value), { x: x - 2, y: y + 52, size: 44, face: "display", gradient: [t.a1, t.a2] });
-    body += type.run(sub, { x, y: y + 78, size: 12.5, fill: t.text3 });
+    const x = PAD + (i % 2) * (fw + 16);
+    const y = top + Math.floor(i / 2) * 146;
+    body += `<rect x="${x + 0.5}" y="${y + 0.5}" width="${fw - 1}" height="129" fill="${M.bg}" fill-opacity=".8" stroke="${M.line2}"/>`;
+    body += `<path d="M${x} ${y + 10}V${y}H${x + 10}M${x + fw - 10} ${y + 130}H${x + fw}V${y + 120}" stroke="${M.g}" stroke-width="1.6"/>`;
+    body += type.run(label, { x: x + 18, y: y + 30, size: 12, face: "term", tracking: 0.14, fill: M.text2 });
+    body += `<g filter="url(#glow)">${type.run(fmt.format(value), { x: x + 16, y: y + 84, size: 46, face: "display", fill: M.g })}</g>`;
+    body += type.run(sub, { x: x + 18, y: y + 110, size: 13, face: "term", fill: M.text3 });
   });
-  body += `<path d="M${fx} ${top + 152}H${fx + fw * 2 + 20}" stroke="${t.line}" stroke-dasharray="2 4"/>`;
 
-  // Language spectrum.
+  // Languages.
   const lx = 520;
   const lw = 300;
-  body += vline(t, lx - 36, top + 28, H - 40);
-  body += type.run("LANGUAGES · PUBLIC REPOSITORIES", { x: lx, y: top + 44, size: 10, face: "mono", tracking: 0.18, fill: t.text3 });
-  const totalPct = model.languages.reduce((s, l) => s + l.pct, 0) || 1;
-  let offset = 0;
-  let spectrum = "";
-  for (const lang of model.languages) {
-    const w = (lang.pct / totalPct) * lw;
-    spectrum += `<rect x="${r1(lx + offset)}" y="${top + 62}" width="${r1(Math.max(w - 2, 1))}" height="8" fill="${visible(lang.color, t)}"/>`;
-    offset += w;
-  }
-  body += `<g clip-path="url(#spectrum)">${spectrum}</g>`;
+  body += type.run("LANGUAGES · PUBLIC REPOS", { x: lx, y: top + 14, size: 12, face: "term", tracking: 0.14, fill: M.text2 });
   const max = Math.max(...model.languages.map((l) => l.pct), 1);
   model.languages.forEach((lang, i) => {
-    const y = top + 106 + i * 30;
-    const c = visible(lang.color, t);
-    body += `<circle cx="${lx + 4}" cy="${y - 4.5}" r="4" fill="${c}"/>`;
-    body += type.run(lang.name, { x: lx + 18, y, size: 13.5, face: "medium", fill: t.text });
-    body += `<rect x="${lx + 136}" y="${y - 7}" width="110" height="4" rx="2" fill="${t.line}"/>`;
-    body += `<rect x="${lx + 136}" y="${y - 7}" width="${r1(Math.max((lang.pct / max) * 110, 3))}" height="4" rx="2" fill="${c}" class="grow"/>`;
-    body += type.run(`${lang.pct.toFixed(1)}%`, { x: lx + lw, y, size: 12, face: "mono", fill: t.text2, anchor: "end" });
+    const y = top + 52 + i * 34;
+    const c = visible(lang.color);
+    const cells = 16;
+    const lit = Math.max(1, Math.round((lang.pct / max) * cells));
+    body += `<rect x="${lx}" y="${y - 10}" width="9" height="9" fill="${c}"/>`;
+    body += type.run(lang.name, { x: lx + 20, y, size: 15, face: "term", fill: M.text });
+    let bar = "";
+    for (let k = 0; k < cells; k++) bar += `<rect x="${lx + 128 + k * 8}" y="${y - 10}" width="6" height="10" fill="${k < lit ? M.g : M.dim}"${k < lit ? "" : ' fill-opacity=".6"'}/>`;
+    body += `<g class="grow" style="animation-delay:${(0.2 + i * 0.12).toFixed(2)}s">${bar}</g>`;
+    body += type.run(`${lang.pct.toFixed(1)}%`, { x: lx + lw, y, size: 14, face: "term", fill: M.text2, anchor: "end" });
   });
-  body += type.run("by code volume · includes coursework", { x: lx, y: H - 44, size: 11.5, fill: t.text3 });
+  body += type.run("// by code volume · includes coursework", { x: lx, y: H - 46, size: 12.5, face: "term", fill: M.text3 });
 
   // Latest pushes.
-  const ox = 880;
+  const ox = 870;
   const ow = W - PAD - ox;
-  body += vline(t, ox - 36, top + 28, H - 40);
-  body += type.run("LATEST PUSHES", { x: ox, y: top + 44, size: 10, face: "mono", tracking: 0.18, fill: t.text3 });
+  body += type.run("LATEST PUSHES", { x: ox, y: top + 14, size: 12, face: "term", tracking: 0.14, fill: M.text2 });
   model.recent.forEach((repo, i) => {
-    const y = top + 82 + i * 58;
-    body += type.run(fit(repo.name, "strong", 14.5, ow), { x: ox, y, size: 14.5, face: "strong", fill: t.text });
+    const y = top + 56 + i * 64;
+    body += type.run(fit(`$ git push ${repo.name}`, "term", 15, ow), { x: ox, y, size: 15, face: "term", fill: M.hi });
     const date = shortDate(repo.pushed);
-    body += type.run(date, { x: ox, y: y + 21, size: 10.5, face: "mono", tracking: 0.12, fill: t.text3 });
-    if (repo.language) {
-      const dx = ox + textWidth(date, "mono", 10.5, 0.12) + 16;
-      body += `<circle cx="${r1(dx)}" cy="${y + 17}" r="3.5" fill="${visible(LANGUAGE_COLORS[repo.language] || "#8b9bb4", t)}"/>`;
-      body += type.run(repo.language, { x: dx + 10, y: y + 21, size: 12, fill: t.text2 });
-    }
+    body += type.run([{ t: date, fill: M.text3 }, ...(repo.language ? [{ t: "  ·  ", fill: M.dim }, { t: repo.language, fill: visible(LANGUAGE_COLORS[repo.language] || "#8b9bb4") }] : [])], { x: ox, y: y + 24, size: 13, face: "term" });
   });
 
+  const term = terminal(type, W, H, { title: "~/telemetry — watch -n 86400 gh api", status: syncLabel(model) });
+  const fx = crt(W, H);
+  const bg = rain(type, { y: term.top, w: W, h: H - term.top, seed: 140, density: 0.4, opacity: 0.12, id: "bg" });
   return svgDocument({
     width: W,
     height: H,
     type,
     title: "Development telemetry",
     desc: `${figures.map(([value, label, sub]) => `${label.toLowerCase()} (${sub}): ${value}`).join("; ")}. Languages across all public repositories, including coursework: ${model.languages.map((l) => `${l.name} ${l.pct.toFixed(1)}%`).join(", ")}. Latest pushes: ${model.recent.map((r) => `${r.name} (${r.pushed.slice(0, 10)})`).join(", ")}. ${syncLabel(model)}.`,
-    defs: `${frame.defs}<clipPath id="spectrum"><rect x="${lx}" y="${top + 62}" width="${lw}" height="8" rx="4"/></clipPath>`,
-    style: `.grow { transform-box: fill-box; transform-origin: left; animation: grow 1.4s cubic-bezier(.2,.7,.2,1) .3s both; }
-      @keyframes grow { from { transform: scaleX(0); } }`,
-    body: frame.body + body,
+    defs: term.defs + fx.defs,
+    style: `${bg.style}${fx.style} .grow { animation: grow .6s steps(6) both; } @keyframes grow { from { opacity: 0; } }`,
+    body: `${term.back}<g clip-path="url(#crt-clip)">${bg.svg}</g>${body}${fx.body}${term.front}`,
   });
 }
 
 // ---------------------------------------------------------------------------------------------
 
-// The panels are written only when every request succeeded, so a failed run keeps the previous
-// panels instead of publishing an error image.
+// The panel is written only when every request succeeded, so a failed run keeps the previous
+// panel instead of publishing an error image.
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
   const writeAll = async (model) => {
-    for (const t of Object.values(THEMES)) {
-      const file = `telemetry-${t.name}.svg`;
-      await writeFile(new URL(file, OUT_DIR), renderTelemetry(model, t));
-      console.log(`wrote ${PREVIEW ? ".preview" : "assets"}/telemetry/${file}`);
-    }
+    await writeFile(new URL("telemetry.svg", OUT_DIR), renderTelemetry(model));
+    console.log(`wrote ${PREVIEW ? ".preview" : "assets"}/telemetry/telemetry.svg`);
   };
 
   if (PREVIEW) {

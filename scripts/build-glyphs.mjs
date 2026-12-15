@@ -3,7 +3,7 @@
 // identical on every operating system. The table is committed: generate-cards.mjs runs in GitHub
 // Actions without `npm ci` and only needs this file.
 // Usage: npm install && npm run build:glyphs (build:assets runs it first).
-// Typefaces (SIL Open Font License 1.1): Lexend Exa, Inter, JetBrains Mono.
+// Typefaces (SIL Open Font License 1.1): JetBrains Mono, Share Tech Mono, Noto Sans JP (katakana only).
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -13,12 +13,11 @@ const require = createRequire(import.meta.url);
 
 // Every face is normalised to 1000 units per em.
 export const FACE_FILES = {
-  lx2: ["lexend-exa", 200],
-  lx3: ["lexend-exa", 300],
-  in4: ["inter", 400],
-  in5: ["inter", 500],
-  in6: ["inter", 600],
-  jb5: ["jetbrains-mono", 500],
+  jb8: ["jetbrains-mono", "jetbrains-mono-latin-800-normal"],
+  jb5: ["jetbrains-mono", "jetbrains-mono-latin-500-normal"],
+  stm: ["share-tech-mono", "share-tech-mono-latin-400-normal"],
+  // Half of the digital rain: the katakana block of Noto Sans JP's subset 119.
+  kt: ["noto-sans-jp", "noto-sans-jp-119-500-normal", "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメヤユヨラリルレロワン"],
 };
 
 const CHARSET = [
@@ -26,15 +25,15 @@ const CHARSET = [
   ..."ÁÉÍÓÚáéíóúÀÈÒàèòÏÜïüÑñÇç·—–→←↗•×≠≥≤€°’‘“”…",
 ].join("");
 
-function load(pkg, weight) {
-  const buf = readFileSync(require.resolve(`@fontsource/${pkg}/files/${pkg}-latin-${weight}-normal.woff`));
+function load(pkg, file) {
+  const buf = readFileSync(require.resolve(`@fontsource/${pkg}/files/${file}.woff`));
   return opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
 }
 
 // The latin subsets carry no arrows or comparison signs: draw them from strokes matched to the weight.
-const STROKE = { lx2: 46, lx3: 60, in4: 78, in5: 92, in6: 108, jb5: 92 };
+const STROKE = { jb8: 120, jb5: 92, stm: 70 };
 
-function bar(x1, y1, x2, y2, w) {
+let bar = function (x1, y1, x2, y2, w) {
   const len = Math.hypot(x2 - x1, y2 - y1);
   const nx = (-(y2 - y1) / len) * (w / 2);
   const ny = ((x2 - x1) / len) * (w / 2);
@@ -44,10 +43,21 @@ function bar(x1, y1, x2, y2, w) {
     [x1 - ex + nx, y1 - ey + ny], [x2 + ex + nx, y2 + ey + ny], [x2 + ex - nx, y2 + ey - ny], [x1 - ex - nx, y1 - ey - ny],
   ].map(([x, y]) => `${Math.round(x)} ${Math.round(y)}`);
   return `M${p[0]}L${p[1]}L${p[2]}L${p[3]}Z`;
+};
+
+// `fit` squeezes the drawing horizontally into a monospaced advance.
+function synth(ch, w, em, fit = 1) {
+  const mid = -0.34 * em;
+  const bar0 = bar;
+  bar = (x1, y1, x2, y2, ww) => bar0(x1 * fit, y1, x2 * fit, y2, ww);
+  try {
+    return draw(ch, w, em, mid);
+  } finally {
+    bar = bar0;
+  }
 }
 
-function synth(ch, w, em) {
-  const mid = -0.34 * em;
+function draw(ch, w, em, mid) {
   const a = 0.6 * em;
   switch (ch) {
     case "→": return { adv: Math.round(0.9 * em), d: bar(0.12 * em, mid, 0.76 * em, mid, w) + bar(0.5 * em, mid - 0.24 * em, 0.76 * em, mid, w) + bar(0.5 * em, mid + 0.24 * em, 0.76 * em, mid, w) };
@@ -86,13 +96,13 @@ function serialize(commands) {
 
 export function buildGlyphs() {
   const faces = {};
-  for (const [key, [pkg, weight]] of Object.entries(FACE_FILES)) {
-    const font = load(pkg, weight);
+  for (const [key, [pkg, file, charset = CHARSET]] of Object.entries(FACE_FILES)) {
+    const font = load(pkg, file);
     const k = 1000 / font.unitsPerEm;
     const adv = {};
     const d = {};
     const glyphs = {};
-    for (const ch of CHARSET) {
+    for (const ch of charset) {
       const g = font.charToGlyph(ch);
       if (!g || g.index === 0) continue;
       glyphs[ch] = g;
@@ -101,24 +111,17 @@ export function buildGlyphs() {
       if (/NaN|undefined/.test(path)) throw new Error(`Broken outline for ${ch} in ${key}`);
       if (path) d[ch] = path;
     }
-    for (const ch of "→↗≠≥") {
-      if (d[ch]) continue;
-      const g = synth(ch, STROKE[key], 1000);
-      adv[ch] = key === "jb5" ? adv.a : g.adv;
-      d[ch] = g.d;
-    }
-    // Kerning between letters, digits and common punctuation; zero pairs are dropped.
-    const kernSet = [...CHARSET].filter((c) => /[A-Za-z0-9.,:;'"’\-–—()/ÁÉÍÓÚáéíóú]/.test(c) && glyphs[c]);
-    const kern = {};
-    if (!key.startsWith("jb")) {
-      for (const a of kernSet) {
-        for (const b of kernSet) {
-          const v = Math.round(font.getKerningValue(glyphs[a], glyphs[b]) * k);
-          if (Math.abs(v) >= 4) kern[a + b] = v;
-        }
+    if (key !== "kt") {
+      for (const ch of "→↗≠≥") {
+        if (d[ch]) continue;
+        const natural = { "→": 900, "↗": 720, "≠": 600, "≥": 600 }[ch];
+        const g = synth(ch, STROKE[key], 1000, Math.min(1, adv.a / natural));
+        adv[ch] = adv.a;
+        d[ch] = g.d;
       }
     }
-    faces[key] = { capHeight: Math.round((font.tables.os2?.sCapHeight || 700) * k), adv, kern, d };
+    // Monospaced faces: no kerning.
+    faces[key] = { capHeight: Math.round((font.tables.os2?.sCapHeight || 700) * k), adv, kern: {}, d };
   }
   return faces;
 }
@@ -128,7 +131,7 @@ if (isMain) writeGlyphs();
 
 export function writeGlyphs() {
   const faces = buildGlyphs();
-  const header = `// Generated by scripts/build-glyphs.mjs from Lexend Exa, Inter and JetBrains Mono (SIL OFL 1.1). Do not edit.\n`;
+  const header = `// Generated by scripts/build-glyphs.mjs from JetBrains Mono, Share Tech Mono and Noto Sans JP (SIL OFL 1.1). Do not edit.\n`;
   const out = `${header}export const FACES = ${JSON.stringify(faces)};\n`;
   writeFileSync(new URL("./lib/glyphs.mjs", import.meta.url), out);
   console.log(`wrote scripts/lib/glyphs.mjs (${(Buffer.byteLength(out) / 1024).toFixed(1)} KB)`);

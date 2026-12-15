@@ -1,8 +1,9 @@
-// Builds the static SVG assets of the profile README from scripts/data/profile.mjs, once per GitHub
-// theme: assets/dark/*.svg and assets/light/*.svg, selected in the README with <picture>.
+// Builds the static SVG assets of the profile README from scripts/data/profile.mjs.
 // Usage: npm install && npm run build:assets
+// Style: "the Matrix" — phosphor green on black, digital rain, decoding text, glitches, CRT finish.
 // Text is drawn from glyph outlines (see build-glyphs.mjs). Technology marks are the original
 // full-colour logos from Devicon (MIT), or Simple Icons (CC0) in their brand colour.
+// Every random choice comes from a seeded generator, so builds are reproducible.
 
 import { mkdir, writeFile, rm } from "node:fs/promises";
 import { readFileSync } from "node:fs";
@@ -11,7 +12,7 @@ import { writeGlyphs } from "./build-glyphs.mjs";
 
 writeGlyphs();
 const {
-  THEMES, Type, textWidth, wrap, svgDocument, panel, eyebrow, status, hairline, vline, accentGradient, r1, r2,
+  M, Type, textWidth, wrap, rng, rainChar, rain, crt, terminal, statusTag, prompt, svgDocument, r1, r2,
 } = await import("./lib/design.mjs");
 const { PROFILE, CTAS, ICONS, STACK, FEATURED, LINES, PATH } = await import("./data/profile.mjs");
 
@@ -20,7 +21,7 @@ const W = 1200;
 const PAD = 64;
 
 // ---------------------------------------------------------------------------------------------
-// Technology marks
+// Technology marks (original colours, adjusted only when they would vanish on black)
 
 const SIMPLE_ICONS = Object.fromEntries(Object.values(simpleIcons).filter((i) => i && i.slug).map((i) => [i.slug, i]));
 const DEVICON_DIR = new URL("../node_modules/devicon/icons/", import.meta.url);
@@ -31,12 +32,10 @@ const luminance = (hex) => {
   return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
 };
 
-// Brand colours that would vanish on the theme's surface take the text colour instead.
-function legible(hex, t) {
+function legible(hex) {
   const lum = luminance(hex);
-  if (t.name === "dark" && lum < 0.12) return t.text;
-  if (t.name === "light" && lum > 0.86) return t.text;
-  if (t.name === "dark" && lum < 0.3) {
+  if (lum < 0.12) return M.text;
+  if (lum < 0.3) {
     const n = parseInt(hex.replace("#", ""), 16);
     return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c + (255 - c) * 0.45).toString(16).padStart(2, "0")).join("")}`;
   }
@@ -45,21 +44,19 @@ function legible(hex, t) {
 
 const deviconCache = new Map();
 let markId = 0;
-function devicon(slug, x, y, size, t, { bold = 0 } = {}) {
-  const key = `${slug}:${t.name}:${bold}`;
-  if (!deviconCache.has(key)) {
+function devicon(slug, x, y, size, { bold = 0 } = {}) {
+  if (!deviconCache.has(slug)) {
     const raw = readFileSync(new URL(`${slug}.svg`, DEVICON_DIR), "utf8");
     const viewBox = raw.match(/viewBox="([^"]+)"/)[1];
     let inner = raw.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
-    // Near-black artwork disappears on the dark theme.
-    if (t.name === "dark") inner = inner.replace(/#([0-9a-fA-F]{6})\b/g, (m, hex) => (luminance(hex) < 0.3 ? legible(hex, t) : m));
+    inner = inner.replace(/#([0-9a-fA-F]{6})\b/g, (m, hex) => (luminance(hex) < 0.3 ? legible(hex) : m));
     if (bold) {
-      const stroke = inner.match(/fill="(#[0-9a-fA-F]{6})"/)?.[1] ?? t.text;
+      const stroke = inner.match(/fill="(#[0-9a-fA-F]{6})"/)?.[1] ?? M.text;
       inner = `<g stroke="${stroke}" stroke-width="${bold}" stroke-linejoin="round">${inner}</g>`;
     }
-    deviconCache.set(key, { viewBox, inner: trim(inner) });
+    deviconCache.set(slug, { viewBox, inner: trim(inner) });
   }
-  const { viewBox, inner } = deviconCache.get(key);
+  const { viewBox, inner } = deviconCache.get(slug);
   const p = `m${++markId}`;
   const scoped = inner
     .replace(/id="([^"]+)"/g, `id="${p}-$1"`)
@@ -68,41 +65,41 @@ function devicon(slug, x, y, size, t, { bold = 0 } = {}) {
   return `<svg x="${r1(x)}" y="${r1(y)}" width="${size}" height="${size}" viewBox="${viewBox}">${scoped}</svg>`;
 }
 
-function monogram(type, text, x, y, size, color, t) {
-  const c = color === "theme" ? t.text : color;
+function monogram(type, text, x, y, size, color) {
+  const c = color === "theme" ? M.text : color;
   const fs = text.length > 2 ? size * 0.36 : size * 0.46;
-  return `<g><rect x="${r1(x + 0.5)}" y="${r1(y + 0.5)}" width="${size - 1}" height="${size - 1}" rx="${r1(size * 0.22)}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-opacity=".7"/>
-${type.run(text, { x: x + size / 2, y: y + size / 2 + fs * 0.36, size: fs, face: "mono", fill: c, anchor: "middle" })}</g>`;
+  return `<g><rect x="${r1(x + 0.5)}" y="${r1(y + 0.5)}" width="${size - 1}" height="${size - 1}" rx="${r1(size * 0.18)}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-opacity=".75"/>
+${type.run(text, { x: x + size / 2, y: y + size / 2 + fs * 0.36, size: fs, face: "code", fill: c, anchor: "middle" })}</g>`;
 }
 
-function techMark(type, key, x, y, size, t) {
+function techMark(type, key, x, y, size) {
   const spec = ICONS[key];
   if (!spec) throw new Error(`No icon defined for "${key}" in scripts/data/profile.mjs`);
-  if (spec.dev) return devicon(spec.dev, x, y, size, t, spec);
+  if (spec.dev) return devicon(spec.dev, x, y, size, spec);
   if (spec.si) {
     const icon = SIMPLE_ICONS[spec.si];
     if (!icon) throw new Error(`Unknown Simple Icons slug: ${spec.si}`);
-    return `<path transform="translate(${r1(x)} ${r1(y)}) scale(${r2(size / 24)})" fill="${legible(icon.hex, t)}" d="${trim(icon.path)}"/>`;
+    return `<path transform="translate(${r1(x)} ${r1(y)}) scale(${r2(size / 24)})" fill="${legible(icon.hex)}" d="${trim(icon.path)}"/>`;
   }
-  return monogram(type, spec.mono, x, y, size, spec.color, t);
+  return monogram(type, spec.mono, x, y, size, spec.color);
 }
 
-// Logo + name, flowed into rows. Returns the svg and the height used.
-function techRow(type, t, items, x0, y0, maxW, { size = 20, font = 13.5, gap = 30, rowH = 38 } = {}) {
+// Logo + name, flowed into rows. Live items get a "running" light, learning items are dimmed.
+function techRow(type, items, x0, y0, maxW, { size = 20, font = 15, gap = 28, rowH = 40 } = {}) {
   let x = x0;
   let y = y0;
   let out = "";
   for (const [label, key, tier] of items) {
-    const w = size + 10 + textWidth(label, "medium", font) + (tier === "live" ? 14 : 0);
+    const w = size + 10 + textWidth(label, "term", font) + (tier === "live" ? 16 : 0);
     if (x > x0 && x + w > x0 + maxW) {
       x = x0;
       y += rowH;
     }
     const dim = tier === "learn";
-    out += `<g${dim ? ' opacity=".5"' : ""}>${techMark(type, key ?? label, x, y - size + 4, size, t)}
-      ${type.run(label, { x: x + size + 10, y, size: font, face: "medium", fill: dim ? t.text3 : t.text2 })}
-      ${tier === "live" ? `<circle cx="${r1(x + w - 4)}" cy="${r1(y - font * 0.36)}" r="3" fill="${t.green}"/>` : ""}
-      ${dim ? `<path d="M${r1(x)} ${r1(y + 9)}H${r1(x + w)}" stroke="${t.text3}" stroke-dasharray="2 3"/>` : ""}</g>`;
+    out += `<g${dim ? ' opacity=".42"' : ""}>${techMark(type, key ?? label, x, y - size + 4, size)}
+      ${type.run(label, { x: x + size + 10, y, size: font, face: "term", fill: dim ? M.text3 : M.text })}
+      ${tier === "live" ? `<circle cx="${r1(x + w - 4)}" cy="${r1(y - font * 0.34)}" r="3.2" fill="${M.g}" filter="url(#glow-soft)" class="pulse"/>` : ""}
+      ${dim ? `<path d="M${r1(x + size + 10)} ${r1(y + 7)}H${r1(x + w)}" stroke="${M.text3}" stroke-dasharray="2 3"/>` : ""}</g>`;
     x += w + gap;
   }
   return { svg: out, height: y - y0 + rowH };
@@ -115,412 +112,438 @@ const write = async (path, svg) => {
   console.log(`wrote ${path} (${(Buffer.byteLength(svg) / 1024).toFixed(1)} KB)`);
 };
 
-const card = (t, x, y, w, h, { rx = 14, dashed = false, hi = false } = {}) =>
-  `<rect x="${r1(x) + 0.5}" y="${r1(y) + 0.5}" width="${r1(w) - 1}" height="${r1(h) - 1}" rx="${rx}" fill="${hi ? t.cardHi : t.card}" fill-opacity="${t.name === "dark" ? 0.75 : 1}" stroke="${dashed ? t.line2 : t.line}"${dashed ? ' stroke-dasharray="4 4"' : ""}/>`;
-
-// ---------------------------------------------------------------------------------------------
-// Hero: identity on the left, an orbital instrument on the right, four key figures below.
-
-function orbital(type, t, cx, cy) {
-  const R = 150;
-  const orbits = [
-    { rx: 138, ry: 46, rot: -24, color: t.a1, dur: 15 },
-    { rx: 138, ry: 46, rot: 36, color: t.a2, dur: 21 },
-    { rx: 138, ry: 46, rot: 96, color: t.a3, dur: 27 },
-  ];
-  let ticks = "";
-  for (let a = 0; a < 360; a += 3) {
-    const major = a % 30 === 0;
-    const rad = (a * Math.PI) / 180;
-    const r0 = R + 8;
-    const r1v = R + (major ? 16 : 11);
-    ticks += `M${r2(r0 * Math.cos(rad))} ${r2(r0 * Math.sin(rad))}L${r2(r1v * Math.cos(rad))} ${r2(r1v * Math.sin(rad))}`;
-  }
-  const ellipse = (rx, ry) => `M${-rx} 0A${rx} ${ry} 0 1 1 ${rx} 0A${rx} ${ry} 0 1 1 ${-rx} 0`;
-  const orbitSvg = orbits
-    .map((o, i) => `<g transform="rotate(${o.rot})">
-      <path d="${ellipse(o.rx, o.ry)}" stroke="${o.color}" stroke-opacity="${t.name === "dark" ? 0.5 : 0.55}"/>
-      <circle r="3.2" fill="${o.color}" class="sat" style="offset-path: path('${ellipse(o.rx, o.ry)}'); animation-duration: ${o.dur}s; animation-delay: -${i * 4}s"/>
-    </g>`)
-    .join("");
-  const mono = type.run("EC", { x: 0, y: 10, size: 27, face: "title", anchor: "middle", gradient: [t.a1, t.a2, t.a3] });
-  const defs = `
-<radialGradient id="core-glow"><stop offset="0" stop-color="${t.glow}" stop-opacity="${t.name === "dark" ? 0.42 : 0.22}"/><stop offset="1" stop-color="${t.glow}" stop-opacity="0"/></radialGradient>
-<linearGradient id="comet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${t.a1}" stop-opacity="0"/><stop offset="1" stop-color="${t.a1}"/></linearGradient>
-<linearGradient id="core-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.a1}"/><stop offset="1" stop-color="${t.a3}"/></linearGradient>`;
-  const comet = (() => {
-    const a0 = (-150 * Math.PI) / 180;
-    const a1 = (-95 * Math.PI) / 180;
-    const p = (a) => `${r2(R * Math.cos(a))} ${r2(R * Math.sin(a))}`;
-    return `<g class="spin" style="animation-duration: 18s"><path d="M${p(a0)}A${R} ${R} 0 0 1 ${p(a1)}" stroke="url(#comet)" stroke-width="2" stroke-linecap="round"/><circle cx="${r2(R * Math.cos(a1))}" cy="${r2(R * Math.sin(a1))}" r="2.6" fill="${t.a1}"/></g>`;
-  })();
-  const body = `<g transform="translate(${cx} ${cy})">
-  <circle r="${R + 40}" fill="url(#core-glow)"/>
-  <g class="spin" style="animation-duration: 160s"><path d="${ticks}" stroke="${t.text3}" stroke-opacity=".55"/></g>
-  <circle r="${R}" stroke="${t.line2}"/>
-  ${comet}
-  <circle r="98" stroke="${t.line2}" stroke-dasharray="1 5" class="spin-r" style="animation-duration: 90s"/>
-  ${orbitSvg}
-  <circle r="44" fill="${t.bg0}" stroke="url(#core-ring)"/>
-  <circle r="37" stroke="${t.line2}" stroke-dasharray="1 3"/>
-  ${mono}
-</g>`;
-  return { defs, body };
+// Box with phosphor corner brackets.
+function box(x, y, w, h, { fill = M.panel2, opacity = 0.85, corner = 9, stroke = M.line2, accent = M.g } = {}) {
+  const c = corner;
+  const brackets = [
+    `M${x} ${y + c}V${y}H${x + c}`, `M${x + w - c} ${y}H${x + w}V${y + c}`,
+    `M${x + w} ${y + h - c}V${y + h}H${x + w - c}`, `M${x + c} ${y + h}H${x}V${y + h - c}`,
+  ].join("");
+  return `<rect x="${r1(x) + 0.5}" y="${r1(y) + 0.5}" width="${r1(w) - 1}" height="${r1(h) - 1}" fill="${fill}" fill-opacity="${opacity}" stroke="${stroke}"/>
+<path d="${brackets}" stroke="${accent}" stroke-width="1.6"/>`;
 }
 
-function hero(t) {
-  const H = 560;
+// Text that decodes from falling katakana into its final characters, one by one, on load.
+function decode(type, text, { x, y, size, face = "display", fill = M.hi, start = 0.4, stagger = 0.06, seed = 7, tracking = 0, filter }) {
+  const rand = rng(seed);
+  const scale = size / 1000;
+  let pen = 0;
+  let finals = "";
+  let scrambles = "";
+  [...text].forEach((ch, i) => {
+    const adv = textWidth(ch, face, 1000);
+    if (ch !== " ") {
+      const t = r2(start + i * stagger + rand() * 0.25);
+      const id = type.glyph(face, ch);
+      finals += `<use href="#${id}" x="${Math.round(pen)}" class="dc" style="animation-delay:${t}s"/>`;
+      const a = rainChar(rand);
+      const b = rainChar(rand);
+      const ia = type.glyph(a.face, a.ch);
+      const ib = type.glyph(b.face, b.ch);
+      // Katakana are a full em wide: squeeze them into the letter's cell.
+      const k = adv / 1000;
+      scrambles += `<g class="sc" style="animation-duration:${t}s"><g transform="translate(${Math.round(pen)} 0) scale(${r2(k)} .9)"><use href="#${ia}" class="sw1" style="animation-duration:.18s"/><use href="#${ib}" class="sw2" style="animation-duration:.18s"/></g></g>`;
+    }
+    pen += adv + tracking * 1000;
+  });
+  return `<g transform="translate(${r1(x)} ${r1(y)}) scale(${scale})"${filter ? ` filter="url(#${filter})"` : ""}>
+  <g fill="${M.g}">${scrambles}</g><g fill="${fill}">${finals}</g></g>`;
+}
+
+const DECODE_STYLE = `
+  .dc { animation: dc .01s steps(1) both; } @keyframes dc { from { opacity: 0; } to { opacity: 1; } }
+  .sc { opacity: 0; animation: sc 1s steps(1) both; } @keyframes sc { from { opacity: 1; } to { opacity: 0; } }`;
+
+// A command typed character by character (SMIL clip), followed by a blinking block cursor.
+function typed(type, segs, { x, y, size = 16, begin = 0.2, perChar = 0.035, id, cursor = true }) {
+  const text = segs.map((s) => s.t).join("");
+  const width = textWidth(text, "term", size);
+  const n = [...text].length;
+  const values = Array.from({ length: n + 1 }, (_, i) => r1((width * i) / n)).join(";");
+  const dur = r2(n * perChar);
+  const cw = size * 0.55;
+  return `<clipPath id="${id}"><rect x="${x}" y="${r1(y - size)}" height="${r1(size * 1.5)}" width="${r1(width)}">
+    <animate attributeName="width" values="${values}" dur="${dur}s" begin="${begin}s" fill="freeze" calcMode="discrete"/></rect></clipPath>
+  <g clip-path="url(#${id})">${type.run(segs, { x, y, size, face: "term" })}</g>
+  ${cursor ? `<rect x="${r1(x + width + 4)}" y="${r1(y - size * 0.8)}" width="${r1(cw)}" height="${r1(size * 0.95)}" fill="${M.g}" class="blink"/>` : ""}`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Hero
+
+function hero() {
+  const H = 660;
   const type = new Type();
-  const frame = panel(t, W, H, { aura: [0.78, 0.38], auraSize: 0.42, grid: [0.78, 0.4] });
-  const orb = orbital(type, t, 930, 236);
+  const term = terminal(type, W, H, { title: "erick@matrix: ~/identity — zsh — 1200×660", status: "CONNECTED" });
+  const fx = crt(W, H);
+  const bg = rain(type, { y: term.top, w: W, h: H - term.top, seed: 11, density: 0.92, opacity: 0.5, id: "bg" });
 
-  const pill = status(type, t, { x: PAD, y: 82, label: PROFILE.status, color: t.green });
-  const pillW = textWidth(PROFILE.status, "mono", 11, 0.18) + 46;
-  const coords = type.run(`${PROFILE.location}  ·  ${PROFILE.coordinates}`, { x: PAD + pillW + 20, y: 82, size: 11, face: "mono", tracking: 0.16, fill: t.text3 });
+  // The monogram, carved out of dense, fast rain.
+  const ecX = 760;
+  const ecY = 448;
+  const ecSize = 300;
+  const dense = rain(type, { x: ecX - 10, y: 150, w: 400, h: 340, size: 13, colW: 14, seed: 23, density: 1, minLen: 18, maxLen: 34, speed: [2.4, 5], swap: 0.2, id: "ec" });
+  const dense2 = rain(type, { x: ecX - 3, y: 150, w: 400, h: 340, size: 13, colW: 14, seed: 29, density: 0.8, minLen: 12, maxLen: 34, speed: [3, 6.5], swap: 0, opacity: 0.7, id: "ec2" });
+  const ecMask = type.run("EC", { x: ecX, y: ecY, size: ecSize, face: "display", fill: "#fff", tracking: -0.04 });
+  const ecOutline = type.run("EC", { x: ecX, y: ecY, size: ecSize, face: "display", tracking: -0.04 });
 
-  const name1 = type.run(PROFILE.name[0], { x: PAD - 3, y: 188, size: 66, face: "display", tracking: 0.02, fill: t.text, cls: "rise" });
-  const name2 = type.run(PROFILE.name[1], { x: PAD - 3, y: 268, size: 66, face: "display", tracking: 0.02, gradient: [t.a1, t.a2, t.a3], cls: "rise", style: "animation-delay:.08s" });
-  const role = type.run(PROFILE.role, { x: PAD, y: 322, size: 21, face: "medium", fill: t.text });
-  const lines = PROFILE.lines.map((l, i) => type.run(l, { x: PAD, y: 354 + i * 26, size: 16, fill: t.text2 })).join("");
+  const typedCmd = typed(type, [
+    { t: "root@uoc", fill: M.g }, { t: ":", fill: M.text3 }, { t: "~", fill: M.blue }, { t: "$ ", fill: M.text3 },
+    { t: "./whoami --verbose", fill: M.hi },
+  ], { x: PAD, y: 104, size: 17, id: "cmd", begin: 0.1 });
 
-  const top = 432;
-  const cell = (W - PAD * 2) / PROFILE.figures.length;
-  const figures = PROFILE.figures
-    .map((f, i) => {
-      const x = PAD + i * cell + (i ? 28 : 0);
-      const vw = textWidth(f.value, "display", 38);
-      return `${i ? vline(t, PAD + i * cell, top + 26, top + 96) : ""}
-      ${type.run(f.value, { x, y: top + 66, size: 38, face: "display", gradient: [t.a1, t.a2] })}
-      ${type.run(f.unit, { x: x + vw + 8, y: top + 66, size: 13, face: "mono", fill: t.text3, tracking: 0.08 })}
-      ${type.run(f.label, { x, y: top + 92, size: 10.5, face: "mono", tracking: 0.18, fill: t.text3 })}`;
-    })
-    .join("");
+  const nameStart = 0.9;
+  const name1 = decode(type, PROFILE.name[0], { x: PAD - 4, y: 236, size: 74, start: nameStart, seed: 3, filter: "glow-strong" });
+  const name2 = decode(type, PROFILE.name[1], { x: PAD - 4, y: 318, size: 74, start: nameStart + 0.35, seed: 5, filter: "glow-strong" });
+  const nameStatic = `${type.run(PROFILE.name[0], { x: PAD - 4, y: 236, size: 74, face: "display" })}${type.run(PROFILE.name[1], { x: PAD - 4, y: 318, size: 74, face: "display" })}`;
+  const glitch = [
+    { y: 180, h: 22, cls: "gl1", color: M.g },
+    { y: 262, h: 30, cls: "gl2", color: M.blue },
+    { y: 292, h: 14, cls: "gl3", color: M.hi },
+  ].map((g, i) => `<clipPath id="gc${i}"><rect x="0" y="${g.y}" width="740" height="${g.h}"/></clipPath>
+    <g clip-path="url(#gc${i})"><g class="${g.cls}" fill="${g.color}">${nameStatic}</g></g>`).join("");
 
-  const style = `
-    .spin { transform-box: view-box; transform-origin: 0 0; animation: spin linear infinite; }
-    .spin-r { transform-box: view-box; transform-origin: 0 0; animation: spin-r linear infinite; }
-    .sat { animation: travel linear infinite; }
-    .rise { animation: rise 1s cubic-bezier(.2,.7,.2,1) both; }`;
-  const body = `${frame.body}
-${orb.body}
-${pill}${coords}
-${name1}${name2}${role}${lines}
-${hairline(t, PAD, top, W - PAD)}
-${figures}`;
+  const tag = "[ ACCESS GRANTED · IDENTITY DECRYPTED ]";
+  const lines = [
+    [{ t: "> ", fill: M.g }, { t: PROFILE.role, fill: M.hi }],
+    [{ t: "> ", fill: M.g }, { t: "Final semester · Web Application Development (DAW) · UOC", fill: M.text }],
+    [{ t: "> ", fill: M.g }, { t: `Girona, Catalunya · ${PROFILE.coordinates}`, fill: M.text2 }],
+  ];
+  const info = lines.map((segs, i) => type.run(segs, { x: PAD, y: 372 + i * 32, size: i ? 18 : 23, face: "term", cls: "rise", style: `animation-delay:${r2(2.1 + i * 0.15)}s` })).join("");
+
+  const pillLabel = PROFILE.status;
+  const pw = textWidth(pillLabel, "term", 15, 0.2) + 54;
+  const pill = `<g class="rise" style="animation-delay:2.6s">
+    <rect x="${PAD + 0.5}" y="474.5" width="${r1(pw)}" height="36" fill="${M.g}" fill-opacity=".1" stroke="${M.g}" filter="url(#glow-soft)"/>
+    <circle cx="${PAD + 18}" cy="492.5" r="4.5" fill="${M.g}" class="blink" filter="url(#glow)"/>
+    ${type.run(pillLabel, { x: PAD + 32, y: 498, size: 15, face: "term", tracking: 0.2, fill: M.g })}</g>
+    ${type.run("Disponible para prácticas DAW · fechas por concretar", { x: PAD + pw + 18, y: 498, size: 14, face: "term", fill: M.text3, cls: "rise", style: "animation-delay:2.8s" })}`;
+
+  // Figures.
+  const top = 548;
+  const cell = (W - PAD * 2 - 3 * 16) / 4;
+  const figures = PROFILE.figures.map((f, i) => {
+    const x = PAD + i * (cell + 16);
+    return `${box(x, top, cell, 80, { fill: M.bg, opacity: 0.82 })}
+      ${type.run(f.value, { x: x + 20, y: top + 46, size: 34, face: "display", fill: M.g, cls: "glowtxt" })}
+      ${type.run(f.unit, { x: x + 26 + textWidth(f.value, "display", 34), y: top + 46, size: 15, face: "term", fill: M.text3 })}
+      ${type.run(f.label, { x: x + 20, y: top + 66, size: 11.5, face: "term", tracking: 0.16, fill: M.text2 })}`;
+  }).join("");
+
+  const defs = `${term.defs}${fx.defs}
+<linearGradient id="plate" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".93"/><stop offset=".52" stop-color="#000" stop-opacity=".82"/><stop offset=".64" stop-color="#000" stop-opacity="0"/></linearGradient>
+<mask id="ec-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">${ecMask}</mask>
+<radialGradient id="ec-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${M.g}" stop-opacity=".22"/><stop offset="1" stop-color="${M.g}" stop-opacity="0"/></radialGradient>`;
+  const style = `${bg.style}${dense.style}${dense2.style}${fx.style}${DECODE_STYLE}
+    .rise { animation: rise .5s steps(4) both; } @keyframes rise { from { opacity: 0; } }
+    .glowtxt { filter: url(#glow); }
+    .gl1, .gl2, .gl3 { opacity: 0; animation: glitch 5.5s steps(1) infinite; }
+    .gl2 { animation-delay: 1.7s; } .gl3 { animation-delay: 3.1s; }
+    @keyframes glitch { 0%, 90% { opacity: 0; transform: none; } 91% { opacity: .9; transform: translateX(-9px); } 93% { opacity: .9; transform: translateX(7px); } 95% { opacity: .7; transform: translateX(-3px); } 96% { opacity: 0; } }`;
+  const body = `${term.back}
+<g clip-path="url(#crt-clip)">
+  ${bg.svg}
+  <rect y="${term.top}" width="${W}" height="${H - term.top}" fill="url(#plate)"/>
+  <ellipse cx="${ecX + 180}" cy="${ecY - 110}" rx="260" ry="200" fill="url(#ec-glow)"/>
+  <g mask="url(#ec-mask)"><rect x="${ecX - 20}" y="140" width="420" height="340" fill="${M.g}" fill-opacity=".1"/>${dense.svg}${dense2.svg}</g>
+  <g fill="none" stroke="${M.g}" stroke-opacity=".55" stroke-width="5" filter="url(#glow)">${ecOutline}</g>
+</g>
+${typedCmd}
+${type.run(tag, { x: PAD, y: 148, size: 13, face: "term", tracking: 0.24, fill: M.g, cls: "rise flicker", style: "animation-delay:.8s" })}
+${name1}${name2}${glitch}
+${info}
+${pill}
+${figures}
+${fx.body}
+${term.front}`;
   return svgDocument({
-    width: W, height: H, type, style, defs: frame.defs + orb.defs + accentGradient(t, "accent"),
+    width: W, height: H, type, style, defs, body,
     title: "Erick Coll Rodríguez — full-stack developer in training",
     desc: "Open to a DAW internship. Girona, Catalunya. Final semester of Web Application Development at the UOC, grade average 9.29 out of 10, 7+ years of professional experience, 2 products in production, 5 team product lines.",
-    body,
   });
 }
 
 // ---------------------------------------------------------------------------------------------
 // Call-to-action buttons
 
-const CTA_ICONS = {
-  window: (c) => `<rect x="-9" y="-7.5" width="18" height="15" rx="2.5" stroke="${c}" stroke-width="1.6"/><path d="M-9 -2.5H9" stroke="${c}" stroke-width="1.6"/><circle cx="-5.8" cy="-5" r=".9" fill="${c}"/><circle cx="-3" cy="-5" r=".9" fill="${c}"/>`,
-  doc: (c) => `<path d="M-6.5 -9H3L7.5 -4.5V9H-6.5Z" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 -9V-4.5H7.5M-3 1H4M-3 4.5H4" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`,
-  mail: (c) => `<rect x="-9" y="-6.5" width="18" height="13" rx="2.5" stroke="${c}" stroke-width="1.6"/><path d="M-8 -5L0 1L8 -5" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`,
-};
-
-function cta(t, { icon, label, detail, primary }) {
-  const w = 360;
-  const h = 76;
+function cta({ label, detail, primary }, i) {
+  const w = 380;
+  const h = 84;
   const type = new Type();
-  const dark = t.name === "dark";
-  const defs = `${accentGradient(t, "cta-edge", { x2: 1, y2: 1 })}
-<linearGradient id="cta-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.a1}" stop-opacity="${dark ? 0.12 : 0.08}"/><stop offset="1" stop-color="${t.a3}" stop-opacity="${dark ? 0.1 : 0.06}"/></linearGradient>
-<linearGradient id="cta-shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="${dark ? 0.08 : 0.5}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="cta-clip"><rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="16"/></clipPath>`;
+  const r = rain(type, { w, h, size: 11, colW: 13, seed: 40 + i, density: 0.7, minLen: 4, maxLen: 9, speed: [3, 7], opacity: primary ? 0.32 : 0.2, id: "cr" });
+  const defs = `<clipPath id="cta-clip"><rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="6"/></clipPath>
+<linearGradient id="cta-fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".92"/><stop offset=".7" stop-color="#000" stop-opacity=".75"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>`;
   const body = `
-<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="16" fill="${t.card}"/>
-${primary ? `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="16" fill="url(#cta-fill)"/>` : ""}
-<g clip-path="url(#cta-clip)"><rect x="0" y="0" width="${w / 2}" height="${h}" fill="url(#cta-shine)" class="shine"/></g>
-<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="16" stroke="${primary ? "url(#cta-edge)" : t.line2}" stroke-width="${primary ? 1.4 : 1}"/>
-<rect x="18" y="16" width="44" height="44" rx="12" fill="${t.a1}" fill-opacity="${dark ? 0.1 : 0.07}" stroke="${t.a1}" stroke-opacity=".35"/>
-<g transform="translate(40 38)">${CTA_ICONS[icon](t.a1)}</g>
-${type.run(label, { x: 80, y: 35, size: 17, face: "strong", fill: t.text })}
-${type.run(detail, { x: 80, y: 56, size: 11, face: "mono", tracking: 0.04, fill: t.text3 })}
-<path d="M${w - 40} 44L${w - 28} 32M${w - 37} 32H${w - 28}V41" stroke="${primary ? t.a1 : t.text3}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const style = `.shine { animation: sweep 7s cubic-bezier(.6,0,.4,1) infinite; animation-delay: ${primary ? 1 : 2.4}s; } @keyframes sweep { 0% { transform: translateX(-${w / 2}px); } 40%, 100% { transform: translateX(${w}px); } }`;
-  return svgDocument({ width: w, height: h, type, defs, style, body, title: `${label} — ${detail}`, desc: `Open ${label}` });
+<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="6" fill="${M.panel}"/>
+<g clip-path="url(#cta-clip)">${r.svg}<rect width="${w}" height="${h}" fill="url(#cta-fade)"/></g>
+<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="6" stroke="${primary ? M.g : M.line2}" stroke-width="${primary ? 1.6 : 1.2}"${primary ? ' filter="url(#glow-soft)" class="pulse"' : ""}/>
+${box(18, 18, 48, 48, { fill: M.bg, opacity: 1 })}
+${type.run(">_", { x: 42, y: 49, size: 20, face: "display", fill: M.g, anchor: "middle" })}
+${type.run(label.toUpperCase(), { x: 86, y: 42, size: 19, face: "display", tracking: 0.08, fill: M.hi })}
+${type.run(detail, { x: 86, y: 64, size: 13.5, face: "term", fill: M.text3 })}
+${type.run("↗", { x: w - 26, y: 50, size: 22, face: "display", fill: primary ? M.g : M.text3, anchor: "end" })}`;
+  return svgDocument({ width: w, height: h, type, defs, style: r.style, body, title: `${label} — ${detail}`, desc: `Open ${label}` });
 }
 
 // ---------------------------------------------------------------------------------------------
-// Flagship product panels
+// Flagship product terminals
 
-function archStack(type, t, flow, edges, x, y, w) {
-  const h = 84;
-  const gap = 36;
+function archFlow(type, flow, edges, x, y, w, seed) {
+  const h = 86;
+  const gap = 40;
   let out = "";
   flow.forEach((node, i) => {
     const top = y + i * (h + gap);
-    out += `${card(t, x, top, w, h, { hi: i === 1 })}
-      <rect x="${x + 0.5}" y="${top + 22}" width="2" height="${h - 44}" rx="1" fill="${[t.a1, t.a2, t.a3][i]}"/>
-      ${type.run(node.tag, { x: x + 24, y: top + 28, size: 10, face: "mono", tracking: 0.2, fill: [t.a1, t.a2, t.a3][i] })}
-      ${type.run(`0${i + 1}`, { x: x + w - 22, y: top + 28, size: 10, face: "mono", tracking: 0.2, fill: t.text3, anchor: "end" })}
-      ${type.run(node.title, { x: x + 24, y: top + 52, size: 16.5, face: "strong", fill: t.text })}
-      ${type.run(node.line, { x: x + 24, y: top + 71, size: 12.5, fill: t.text3 })}`;
+    out += `${box(x, top, w, h)}
+      ${type.run(`[${node.tag}]`, { x: x + 22, y: top + 28, size: 12, face: "term", tracking: 0.16, fill: M.g })}
+      ${type.run(`0${i + 1}`, { x: x + w - 20, y: top + 28, size: 12, face: "term", fill: M.text3, anchor: "end" })}
+      ${type.run(node.title, { x: x + 22, y: top + 54, size: 18, face: "display", fill: M.hi })}
+      ${type.run(node.line, { x: x + 22, y: top + 74, size: 13.5, face: "term", fill: M.text3 })}`;
     if (i < flow.length - 1) {
-      const cx = x + 44;
+      const cx = x + 46;
       const y1 = top + h;
       const y2 = top + h + gap;
-      out += `<path d="M${cx} ${y1}V${y2}" stroke="${t.line2}"/>
-        <path d="M${cx} ${y1}V${y2}" stroke="${t.a1}" stroke-width="1.6" stroke-dasharray="6 30" class="flow"/>
-        <path d="M${cx - 4} ${y2 - 6}L${cx} ${y2 - 1}L${cx + 4} ${y2 - 6}" stroke="${t.line2}" stroke-width="1.2"/>
-        ${type.run(edges[i], { x: cx + 16, y: y1 + gap / 2 + 4, size: 10.5, face: "mono", tracking: 0.1, fill: t.text3 })}`;
+      out += `<path d="M${cx} ${y1}V${y2}" stroke="${M.line2}" stroke-dasharray="3 3"/>
+        <rect x="${cx - 3}" y="-3" width="6" height="6" fill="${M.g}" filter="url(#glow)" class="packet" style="offset-path: path('M${cx} ${y1 - 3}V${y2 + 3}'); animation-delay:-${r2(i * 0.6 + seed * 0.1)}s"/>
+        ${type.run(`→ ${edges[i]}`, { x: cx + 18, y: y1 + gap / 2 + 5, size: 12.5, face: "term", fill: M.text3 })}`;
     }
   });
   return { svg: out, height: flow.length * h + (flow.length - 1) * gap };
 }
 
-function featured(t, mod) {
+function featured(mod, n) {
   const type = new Type();
+  const slug = mod.file;
+  let body = "";
   const colL = PAD;
   const colLW = 500;
-  const colR = 620;
+  const colR = 624;
   const colRW = W - PAD - colR;
-  let body = "";
 
-  body += eyebrow(type, t, { x: PAD, y: 78, index: mod.index, label: "FLAGSHIP PRODUCT · IN PRODUCTION" });
-  const pillLabel = "LIVE";
-  const pillW = textWidth(pillLabel, "mono", 11, 0.18) + 46;
-  body += status(type, t, { x: W - PAD, y: 82, label: pillLabel, color: t.green, anchor: "end" });
-  body += type.run(`${mod.url}  ↗`, { x: W - PAD - pillW - 18, y: 82, size: 12, face: "mono", tracking: 0.06, fill: t.text2, anchor: "end" });
+  body += prompt(type, { x: PAD, y: 98, index: mod.index, label: "FLAGSHIP PRODUCT · RUNNING IN PRODUCTION", w: W - PAD * 2 });
+  body += decode(type, mod.name.toUpperCase(), { x: PAD - 3, y: 168, size: 54, start: 0.3, seed: 31 + n, filter: "glow-strong" });
+  body += type.run([{ t: "> ", fill: M.g }, { t: mod.kind, fill: M.text }], { x: PAD, y: 206, size: 19, face: "term" });
 
-  body += type.run(mod.name, { x: PAD - 2, y: 148, size: 46, face: "title", fill: t.text });
-  body += type.run(mod.kind, { x: PAD, y: 184, size: 17, face: "medium", fill: t.text2 });
-
-  // Left column: summary and key systems.
-  let y = 236;
-  for (const line of wrap(mod.summary, "body", 15.5, colLW)) {
-    body += type.run(line, { x: colL, y, size: 15.5, fill: t.text2 });
-    y += 25;
+  let y = 254;
+  for (const line of wrap(mod.summary, "term", 16.5, colLW)) {
+    body += type.run(line, { x: colL, y, size: 16.5, face: "term", fill: M.text2 });
+    y += 26;
   }
-  y += 22;
-  body += eyebrow(type, t, { x: colL, y, label: "KEY SYSTEMS" });
-  y += 30;
+  y += 26;
+  body += prompt(type, { x: colL, y, label: "KEY SYSTEMS" });
+  y += 34;
   for (const s of mod.systems) {
-    body += `<path d="M${colL + 3} ${y - 9}l3.5 3.5-3.5 3.5-3.5-3.5z" fill="${t.a1}"/>`;
-    body += type.run(s, { x: colL + 20, y, size: 14.5, fill: t.text });
-    y += 29;
+    body += type.run([{ t: "[+] ", fill: M.g }, { t: s, fill: M.text }], { x: colL, y, size: 15.5, face: "term" });
+    y += 30;
   }
   const leftBottom = y;
 
-  // Right column: architecture.
-  body += eyebrow(type, t, { x: colR, y: 222, label: "ARCHITECTURE" });
-  const arch = archStack(type, t, mod.flow, mod.edges, colR, 240, colRW);
+  body += prompt(type, { x: colR, y: 254, label: "ARCHITECTURE" });
+  const arch = archFlow(type, mod.flow, mod.edges, colR, 274, colRW, n);
   body += arch.svg;
-  let rightBottom = 240 + arch.height;
+  let rightBottom = 274 + arch.height;
   if (mod.extras) {
-    const ey = rightBottom + 26;
-    const n = mod.extras.length;
+    const ey = rightBottom + 30;
+    const k = mod.extras.length;
     const gap = 12;
-    const cw = (colRW - gap * (n - 1)) / n;
-    body += `<path d="M${colR + 44} ${rightBottom}V${ey}" stroke="${t.line2}" stroke-dasharray="2 4"/>`;
+    const cw = (colRW - gap * (k - 1)) / k;
+    body += `<path d="M${colR + 46} ${rightBottom}V${ey}" stroke="${M.line2}" stroke-dasharray="2 4"/>`;
     mod.extras.forEach((e, i) => {
       const x = colR + i * (cw + gap);
-      body += `${card(t, x, ey, cw, 96, { dashed: true, rx: 12 })}
-        ${type.run(e.tag, { x: x + 16, y: ey + 24, size: 9.5, face: "mono", tracking: 0.18, fill: t.a2 })}
-        ${type.run(e.title, { x: x + 16, y: ey + 46, size: 14, face: "strong", fill: t.text })}`;
-      wrap(e.line, "body", 12, cw - 30).forEach((l, j) => (body += type.run(l, { x: x + 16, y: ey + 66 + j * 17, size: 12, fill: t.text3 })));
+      body += `<rect x="${r1(x) + 0.5}" y="${ey + 0.5}" width="${r1(cw) - 1}" height="99" fill="${M.bg}" fill-opacity=".7" stroke="${M.line2}" stroke-dasharray="4 3"/>
+        ${type.run(e.tag, { x: x + 14, y: ey + 24, size: 11, face: "term", tracking: 0.14, fill: M.text3 })}
+        ${type.run(e.title, { x: x + 14, y: ey + 48, size: 15, face: "display", fill: M.hi })}`;
+      wrap(e.line, "term", 13, cw - 26).forEach((l, j) => (body += type.run(l, { x: x + 14, y: ey + 70 + j * 17, size: 13, face: "term", fill: M.text3 })));
     });
-    rightBottom = ey + 96;
+    rightBottom = ey + 100;
   }
 
-  // Figures.
-  let top = Math.max(leftBottom, rightBottom) + 28;
-  body += hairline(t, PAD, top, W - PAD);
-  const cell = (W - PAD * 2) / mod.metrics.length;
+  let top = Math.max(leftBottom, rightBottom) + 26;
+  const cell = (W - PAD * 2 - 3 * 16) / 4;
   const numeric = /^\d/.test(mod.metrics[0][0]);
   mod.metrics.forEach(([value, label], i) => {
-    const x = PAD + i * cell + (i ? 28 : 0);
-    if (i) body += vline(t, PAD + i * cell, top + 24, top + 90);
-    body += type.run(value, { x, y: top + 60, size: numeric ? 38 : 28, face: numeric ? "display" : "title", gradient: [t.a1, t.a2] });
-    body += type.run(label.toUpperCase(), { x, y: top + 86, size: 10.5, face: "mono", tracking: 0.16, fill: t.text3 });
+    const x = PAD + i * (cell + 16);
+    body += box(x, top, cell, 92, { fill: M.bg, opacity: 0.8 });
+    body += type.run(numeric ? value : value.toUpperCase(), { x: x + 20, y: top + 52, size: numeric ? 40 : 26, face: "display", fill: M.g, cls: "glowtxt" });
+    body += type.run(label.toUpperCase(), { x: x + 20, y: top + 76, size: 11.5, face: "term", tracking: 0.14, fill: M.text2 });
   });
-  top += 112;
-  body += hairline(t, PAD, top, W - PAD);
-  body += eyebrow(type, t, { x: PAD, y: top + 40, label: "BUILT WITH" });
-  const row = techRow(type, t, mod.stack, PAD, top + 82, W - PAD * 2, { gap: 24, font: 13 });
+  top += 128;
+  body += prompt(type, { x: PAD, y: top, label: "BUILT WITH", w: W - PAD * 2 });
+  const row = techRow(type, mod.stack, PAD, top + 44, W - PAD * 2, { gap: 26 });
   body += row.svg;
-  const H = Math.round(top + 64 + row.height + 18);
+  const H = Math.round(top + 26 + row.height + 16);
 
-  const frame = panel(t, W, H, { aura: [0.85, 0.05], auraSize: 0.4 });
-  const style = `.flow { animation: dash 3.2s linear infinite; }`;
+  const term = terminal(type, W, H, { title: `~/products/${slug} — cat README.md`, status: `LIVE · ${mod.url}` });
+  const fx = crt(W, H);
+  const bg = rain(type, { y: term.top, w: W, h: H - term.top, seed: 50 + n, density: 0.5, opacity: 0.16, id: "bg" });
+  const style = `${bg.style}${fx.style}${DECODE_STYLE}
+    .glowtxt { filter: url(#glow); }
+    .packet { animation: travel 1.8s linear infinite; }`;
   return svgDocument({
-    width: W, height: H, type, style, defs: frame.defs,
+    width: W, height: H, type, style, defs: term.defs + fx.defs,
     title: `${mod.name} — ${mod.kind}`,
     desc: `${mod.summary} Architecture: ${mod.flow.map((f) => `${f.title} (${f.line})`).join(" → ")}. ${mod.metrics.map(([v, l]) => `${v} ${l}`).join(", ")}.`,
-    body: frame.body + body,
+    body: `${term.back}<g clip-path="url(#crt-clip)">${bg.svg}</g>${body}${fx.body}${term.front}`,
   });
 }
 
 // ---------------------------------------------------------------------------------------------
-// Team product lines: each line as its sequence of iterations.
+// Team product lines
 
-function productLines(t) {
+function productLines() {
   const type = new Type();
   let body = "";
-  body += eyebrow(type, t, { x: PAD, y: 78, label: "TEAM PRODUCT LINES · UOC" });
-  body += type.run("Built in iterations", { x: PAD - 2, y: 134, size: 34, face: "title", fill: t.text });
-  body += type.run("Every line grew delivery by delivery, and every delivery is its own repository. Newest first.", { x: PAD, y: 166, size: 15.5, fill: t.text2 });
-  const legendY = 82;
-  body += `<circle cx="${W - PAD - 200}" cy="${legendY - 4}" r="4.5" fill="${t.a1}"/>`;
-  body += type.run("LATEST ITERATION", { x: W - PAD - 188, y: legendY, size: 10.5, face: "mono", tracking: 0.18, fill: t.text3 });
+  const releases = LINES.reduce((a, l) => a + l.steps.length, 0);
+  body += prompt(type, { x: PAD, y: 98, label: "TEAM PRODUCT LINES · UOC", w: W - PAD * 2 });
+  body += decode(type, "BUILT IN ITERATIONS", { x: PAD - 2, y: 158, size: 40, start: 0.3, seed: 61, filter: "glow-strong" });
+  body += type.run([{ t: "> ", fill: M.g }, { t: "every line grew delivery by delivery; every delivery is its own repository", fill: M.text2 }], { x: PAD, y: 192, size: 16.5, face: "term" });
 
-  const trackX = 496;
-  const trackW = W - PAD - trackX;
-  const slot = trackW / 4;
-  const rowH = 156;
-  let y0 = 200;
+  const trackX = 482;
+  const slot = (W - PAD - trackX) / 4;
+  const rowH = 160;
+  let y0 = 226;
   LINES.forEach((line, li) => {
-    body += hairline(t, PAD, y0, W - PAD);
-    const color = [t.a1, t.a2, t.a3, t.a2, t.a1][li];
-    body += type.run(`0${li + 1}`, { x: PAD, y: y0 + 46, size: 11, face: "mono", tracking: 0.2, fill: color });
-    body += type.run(line.name, { x: PAD + 40, y: y0 + 48, size: 25, face: "title", fill: t.text });
-    body += type.run(line.kind, { x: PAD + 40, y: y0 + 74, size: 14, fill: t.text2 });
-    body += type.run(line.context, { x: PAD + 40, y: y0 + 98, size: 9.5, face: "mono", tracking: 0.14, fill: t.text3 });
-    line.icons.forEach((k, i) => (body += techMark(type, k, PAD + 40 + i * 32, y0 + 112, 20, t)));
+    body += `<path d="M${PAD} ${y0 + 0.5}H${W - PAD}" stroke="${M.line}"/>`;
+    body += type.run(`[0${li + 1}]`, { x: PAD, y: y0 + 46, size: 14, face: "term", fill: M.g });
+    body += type.run(line.name.toUpperCase(), { x: PAD + 50, y: y0 + 48, size: 23, face: "display", fill: M.hi, cls: "glowtxt" });
+    body += type.run(line.kind, { x: PAD + 50, y: y0 + 74, size: 13.5, face: "term", fill: M.text2 });
+    body += type.run(line.context, { x: PAD + 50, y: y0 + 98, size: 11.5, face: "term", tracking: 0.08, fill: M.text3 });
+    line.icons.forEach((k, i) => (body += techMark(type, k, PAD + 50 + i * 32, y0 + 114, 20)));
 
-    const ty = y0 + 52;
+    const ty = y0 + 54;
     const n = line.steps.length;
     const xs = line.steps.map((_, i) => trackX + 8 + i * slot);
-    body += `<path d="M${trackX} ${ty}H${W - PAD}" stroke="${t.line}"/>`;
-    body += `<path d="M${xs[0]} ${ty}H${xs[n - 1]}" stroke="${color}" stroke-opacity=".55"/>`;
-    body += `<path d="M${xs[0]} ${ty}H${xs[n - 1]}" stroke="${color}" stroke-width="2" stroke-dasharray="14 400" class="flow" style="animation-delay:-${li * 0.7}s"/>`;
+    body += `<path d="M${trackX} ${ty}H${W - PAD}" stroke="${M.line}" stroke-dasharray="2 4"/>`;
+    body += `<path d="M${xs[0]} ${ty}H${xs[n - 1]}" stroke="${M.line2}" stroke-width="2"/>`;
+    body += `<rect x="-5" y="-1.5" width="10" height="3" fill="${M.hi}" filter="url(#glow)" class="packet" style="offset-path: path('M${xs[0]} ${ty}H${xs[n - 1]}'); animation-duration:${r1(2.2 + li * 0.3)}s"/>`;
     line.steps.forEach((s, i) => {
       const x = xs[i];
       const last = i === n - 1;
       body += last
-        ? `<circle cx="${x}" cy="${ty}" r="5.5" fill="${color}" class="halo"/><circle cx="${x}" cy="${ty}" r="5.5" fill="${color}"/>`
-        : `<circle cx="${x}" cy="${ty}" r="4.5" fill="${t.bg0}" stroke="${color}" stroke-width="1.4"/>`;
-      body += type.run(s.p, { x: x - 6, y: ty - 18, size: 10.5, face: "mono", tracking: 0.14, fill: last ? color : t.text3 });
-      body += type.run(s.title, { x: x - 6, y: ty + 34, size: 14.5, face: last ? "strong" : "medium", fill: t.text });
-      body += type.run(s.line, { x: x - 6, y: ty + 55, size: 12.5, fill: t.text3 });
+        ? `<rect x="${x - 7}" y="${ty - 7}" width="14" height="14" fill="${M.g}" filter="url(#glow-strong)" class="pulse"/>`
+        : `<rect x="${x - 5.5}" y="${ty - 5.5}" width="11" height="11" fill="${M.bg}" stroke="${M.g}" stroke-width="1.4"/>`;
+      body += type.run(s.p, { x: x - 7, y: ty - 20, size: 13, face: "term", tracking: 0.1, fill: last ? M.g : M.text3 });
+      body += type.run(s.title, { x: x - 7, y: ty + 36, size: 14, face: "display", fill: last ? M.hi : M.text });
+      body += type.run(s.line, { x: x - 7, y: ty + 58, size: 11.5, face: "term", fill: M.text3 });
     });
     y0 += rowH;
   });
-  const H = y0 + 24;
-  const frame = panel(t, W, H, { aura: [0.9, 0], auraSize: 0.35 });
-  const style = `.flow { animation: dash 9s linear infinite; } @keyframes dash { from { stroke-dashoffset: 414; } to { stroke-dashoffset: 0; } }`;
+  const H = y0 + 28;
+  const term = terminal(type, W, H, { title: "~/uoc/team-product-lines — git log --graph", status: `${LINES.length} LINES · ${releases} ITERATIONS` });
+  const fx = crt(W, H);
+  const bg = rain(type, { y: term.top, w: W, h: H - term.top, seed: 70, density: 0.45, opacity: 0.13, id: "bg" });
+  const style = `${bg.style}${fx.style}${DECODE_STYLE} .glowtxt { filter: url(#glow-soft); } .packet { animation: travel linear infinite; }`;
   return svgDocument({
-    width: W, height: H, type, style, defs: frame.defs,
+    width: W, height: H, type, style, defs: term.defs + fx.defs,
     title: "Team product lines at UOC, built in iterations",
     desc: LINES.map((l) => `${l.name} (${l.context.toLowerCase()}): ${l.steps.map((s) => `${s.p} ${s.title}, ${s.line}`).join(" → ")}.`).join(" "),
-    body: frame.body + body,
+    body: `${term.back}<g clip-path="url(#crt-clip)">${bg.svg}</g>${body}${fx.body}${term.front}`,
   });
 }
 
 // ---------------------------------------------------------------------------------------------
-// Technology matrix
+// Stack: loaded modules
 
-function stackPanel(t) {
+function stackPanel() {
   const type = new Type();
   let body = "";
-  body += eyebrow(type, t, { x: PAD, y: 78, label: "TECHNOLOGY" });
-  body += type.run("Stack", { x: PAD - 2, y: 134, size: 34, face: "title", fill: t.text });
-  // Legend.
-  const legend = [
-    ["IN PRODUCTION", `<circle r="3" fill="${t.green}"/>`],
-    ["LEARNING", `<path d="M-6 0H6" stroke="${t.text3}" stroke-dasharray="2 3"/>`],
-  ];
-  let lx = W - PAD;
-  for (const [label, mark] of legend.reverse()) {
-    const w = textWidth(label, "mono", 10.5, 0.18);
-    body += type.run(label, { x: lx, y: 134, size: 10.5, face: "mono", tracking: 0.18, fill: t.text3, anchor: "end" });
-    body += `<g transform="translate(${r1(lx - w - 14)} 130)">${mark}</g>`;
-    lx -= w + 50;
-  }
-  let y = 168;
-  const itemsX = 320;
-  STACK.forEach((group) => {
-    body += hairline(t, PAD, y, W - PAD);
-    const row = techRow(type, t, group.items, itemsX, y + 40, W - PAD - itemsX, { gap: 28, rowH: 40 });
-    body += type.run(group.layer, { x: PAD, y: y + 40, size: 15, face: "strong", fill: t.text });
-    body += type.run(`${group.items.length} TECHNOLOGIES`, { x: PAD, y: y + 62, size: 9.5, face: "mono", tracking: 0.18, fill: t.text3 });
+  body += prompt(type, { x: PAD, y: 98, label: "LOADED MODULES", w: W - PAD * 2 });
+  body += decode(type, "STACK", { x: PAD - 2, y: 158, size: 40, start: 0.3, seed: 81, filter: "glow-strong" });
+  const legend = `<circle cx="${W - PAD - 360}" cy="150" r="3.5" fill="${M.g}" filter="url(#glow-soft)"/>
+    ${type.run("RUNNING IN PRODUCTION", { x: W - PAD - 348, y: 155, size: 12, face: "term", tracking: 0.14, fill: M.text2 })}
+    <path d="M${W - PAD - 132} 150H${W - PAD - 116}" stroke="${M.text3}" stroke-dasharray="2 3"/>
+    ${type.run("LEARNING", { x: W - PAD, y: 155, size: 12, face: "term", tracking: 0.14, fill: M.text3, anchor: "end" })}`;
+  body += legend;
+  let y = 186;
+  const itemsX = 330;
+  STACK.forEach((group, gi) => {
+    body += `<path d="M${PAD} ${y + 0.5}H${W - PAD}" stroke="${M.line}"/>`;
+    const row = techRow(type, group.items, itemsX, y + 42, W - PAD - itemsX, { gap: 26, rowH: 40 });
+    body += type.run(`0${gi + 1}`, { x: PAD, y: y + 42, size: 13, face: "term", fill: M.g });
+    body += type.run(group.layer.toUpperCase(), { x: PAD + 34, y: y + 42, size: 15, face: "display", fill: M.hi });
+    body += type.run(`${group.items.length} modules loaded`, { x: PAD + 34, y: y + 64, size: 12.5, face: "term", fill: M.text3 });
     body += row.svg;
-    y += Math.max(row.height, 52) + 24;
+    y += Math.max(row.height, 54) + 22;
   });
-  const H = y + 8;
-  const frame = panel(t, W, H, { aura: [0.1, 0], auraSize: 0.35 });
+  const H = y + 10;
+  const term = terminal(type, W, H, { title: "~/system — lsmod | sort", status: `${STACK.reduce((a, g) => a + g.items.length, 0)} MODULES` });
+  const fx = crt(W, H);
+  const bg = rain(type, { y: term.top, w: W, h: H - term.top, seed: 90, density: 0.4, opacity: 0.12, id: "bg" });
   return svgDocument({
-    width: W, height: H, type, defs: frame.defs,
+    width: W, height: H, type, style: `${bg.style}${fx.style}${DECODE_STYLE}`, defs: term.defs + fx.defs,
     title: "Technology stack",
     desc: STACK.map((g) => `${g.layer}: ${g.items.map(([l, , tier]) => (tier === "live" ? `${l} (in production)` : tier === "learn" ? `${l} (learning)` : l)).join(", ")}.`).join(" "),
-    body: frame.body + body,
+    body: `${term.back}<g clip-path="url(#crt-clip)">${bg.svg}</g>${body}${fx.body}${term.front}`,
   });
 }
 
 // ---------------------------------------------------------------------------------------------
-// Path: operations → DAW → products → internship
+// Trajectory: a traceroute
 
-function pathPanel(t) {
+function pathPanel() {
   const type = new Type();
-  const H = 276;
+  const H = 330;
   let body = "";
-  body += eyebrow(type, t, { x: PAD, y: 78, label: "TRAJECTORY" });
-  const ty = 140;
+  body += prompt(type, { x: PAD, y: 98, label: "TRACEROUTE · OPERATIONS → INTERNSHIP", w: W - PAD * 2 });
+  const ty = 168;
   const cell = (W - PAD * 2) / PATH.length;
-  const xs = PATH.map((_, i) => PAD + 6 + i * cell);
+  const xs = PATH.map((_, i) => PAD + 8 + i * cell);
   const lastDone = PATH.findLastIndex((p) => p.state === "done");
-  body += `<path d="M${xs[0]} ${ty}H${xs[lastDone]}" stroke="url(#path-line)" stroke-width="1.6"/>`;
-  body += `<path d="M${xs[lastDone]} ${ty}H${W - PAD}" stroke="${t.line2}" stroke-dasharray="3 5"/>`;
-  body += `<circle r="3" fill="${t.a3}" class="probe" style="offset-path: path('M${xs[0]} ${ty}H${xs[PATH.length - 1]}')"/>`;
+  body += `<path d="M${xs[0]} ${ty}H${xs[lastDone]}" stroke="${M.g}" stroke-width="2" filter="url(#glow)"/>`;
+  body += `<path d="M${xs[lastDone]} ${ty}H${W - PAD}" stroke="${M.line2}" stroke-width="2" stroke-dasharray="4 6" class="march"/>`;
+  body += `<rect x="-6" y="-2" width="12" height="4" fill="${M.hi}" filter="url(#glow)" class="packet" style="offset-path: path('M${xs[0]} ${ty}H${xs[PATH.length - 1]}')"/>`;
   PATH.forEach((p, i) => {
     const x = xs[i];
     const next = p.state === "next";
-    const color = [t.a1, t.a2, t.a3, t.green][i];
     body += next
-      ? `<circle cx="${x}" cy="${ty}" r="6" fill="${color}" class="halo"/><circle cx="${x}" cy="${ty}" r="6" fill="${t.bg0}" stroke="${color}" stroke-width="1.6"/><circle cx="${x}" cy="${ty}" r="2.4" fill="${color}"/>`
-      : `<circle cx="${x}" cy="${ty}" r="5" fill="${t.bg0}" stroke="${color}" stroke-width="1.6"/>`;
-    body += type.run(p.index, { x: x - 6, y: ty - 22, size: 10.5, face: "mono", tracking: 0.2, fill: color });
-    body += type.run(p.title, { x: x - 6, y: ty + 46, size: 22, face: "title", fill: t.text });
-    p.lines.forEach((l, j) => (body += type.run(l, { x: x - 6, y: ty + 76 + j * 22, size: 13.5, fill: j ? t.text3 : t.text2 })));
+      ? `<rect x="${x - 8}" y="${ty - 8}" width="16" height="16" fill="${M.bg}" stroke="${M.g}" stroke-width="1.6" class="blink"/><rect x="${x - 3}" y="${ty - 3}" width="6" height="6" fill="${M.g}"/>`
+      : `<rect x="${x - 6}" y="${ty - 6}" width="12" height="12" fill="${M.g}" filter="url(#glow)"/>`;
+    body += type.run(`HOP ${p.index}`, { x: x - 8, y: ty - 26, size: 12.5, face: "term", tracking: 0.14, fill: next ? M.g : M.text3 });
+    body += type.run(p.title.toUpperCase(), { x: x - 8, y: ty + 50, size: 21, face: "display", fill: M.hi, cls: "glowtxt" });
+    p.lines.forEach((l, j) => (body += type.run(l, { x: x - 8, y: ty + 80 + j * 24, size: 14, face: "term", fill: j ? M.text3 : M.text2 })));
   });
-  const frame = panel(t, W, H, { aura: [0.88, 0.1], auraSize: 0.3 });
-  const defs = `${frame.defs}<linearGradient id="path-line" gradientUnits="userSpaceOnUse" x1="${xs[0]}" y1="0" x2="${xs[lastDone]}" y2="0"><stop offset="0" stop-color="${t.a1}"/><stop offset=".5" stop-color="${t.a2}"/><stop offset="1" stop-color="${t.a3}"/></linearGradient>`;
-  const style = `.probe { animation: travel 9s cubic-bezier(.45,0,.55,1) infinite; }`;
+  const term = terminal(type, W, H, { title: "~/path — traceroute erick-coll", status: "4 HOPS" });
+  const fx = crt(W, H);
+  const bg = rain(type, { y: term.top, w: W, h: H - term.top, seed: 100, density: 0.4, opacity: 0.12, id: "bg" });
+  const style = `${bg.style}${fx.style} .glowtxt { filter: url(#glow-soft); }
+    .packet { animation: travel 5s cubic-bezier(.45,0,.55,1) infinite; }
+    .march { animation: dash 12s linear infinite; }`;
   return svgDocument({
-    width: W, height: H, type, style, defs,
+    width: W, height: H, type, style, defs: term.defs + fx.defs,
     title: "Trajectory",
     desc: PATH.map((p) => `${p.index} ${p.title}: ${p.lines.join(", ")}`).join(" → "),
-    body: frame.body + body,
+    body: `${term.back}<g clip-path="url(#crt-clip)">${bg.svg}</g>${body}${fx.body}${term.front}`,
   });
 }
 
 // ---------------------------------------------------------------------------------------------
-// Closing signature
+// Closing transmission
 
-function signature(t) {
+function signature() {
   const type = new Type();
-  const H = 250;
+  const H = 340;
   const cx = W / 2;
-  let body = "";
-  // Small instrument mark.
-  body += `<g transform="translate(${cx} 64)">
-    <circle r="22" stroke="${t.line2}"/>
-    <circle r="22" stroke="${t.a1}" stroke-width="1.6" stroke-dasharray="18 120" class="spin" style="animation-duration: 8s"/>
-    <ellipse rx="30" ry="9" stroke="${t.a2}" stroke-opacity=".6" transform="rotate(-24)"/>
-    <circle r="3" fill="${t.a1}"/>
-  </g>`;
+  const term = terminal(type, W, H, { title: "~/ — logout", status: "END OF TRANSMISSION", statusColor: M.text3 });
+  const fx = crt(W, H);
+  const bg = rain(type, { y: term.top, w: W, h: H - term.top, seed: 120, density: 0.95, opacity: 0.55, id: "bg" });
   const words = PROFILE.philosophy;
-  const sep = "   →   ";
-  const segs = words.flatMap((w, i) => [
-    { t: w, fill: [t.a1, t.a2, t.a3, t.green][i] },
-    ...(i < words.length - 1 ? [{ t: sep, fill: t.line2 }] : []),
-  ]);
-  body += type.run(segs, { x: cx, y: 136, size: 12, face: "mono", tracking: 0.26, anchor: "middle" });
-  body += type.run("Building my path through discipline, technology and continuous growth.", { x: cx, y: 178, size: 18, face: "body", fill: t.text, anchor: "middle" });
-  body += type.run("ERICK COLL RODRÍGUEZ  ·  GIRONA, CATALUNYA  ·  2026", { x: cx, y: 214, size: 10, face: "mono", tracking: 0.24, fill: t.text3, anchor: "middle" });
-  const frame = panel(t, W, H, { aura: [0.5, 0], auraSize: 0.4 });
-  const style = `.spin { transform-box: view-box; transform-origin: 0 0; animation: spin linear infinite; }`;
+  const segs = words.flatMap((w, i) => [{ t: w, fill: i === words.length - 1 ? M.hi : M.g }, ...(i < words.length - 1 ? [{ t: "  →  ", fill: M.text3 }] : [])]);
+  const body = `
+<radialGradient id="sig-plate" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#000" stop-opacity=".95"/><stop offset=".7" stop-color="#000" stop-opacity=".8"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+${term.back}
+<g clip-path="url(#crt-clip)">${bg.svg}<rect y="${term.top}" width="${W}" height="${H - term.top}" fill="url(#sig-plate)"/></g>
+${type.run(segs, { x: cx, y: 140, size: 24, face: "display", tracking: 0.06, anchor: "middle", cls: "glowtxt" })}
+${type.run("Discipline builds consistency. Consistency builds skill. Skill builds value.", { x: cx, y: 186, size: 17, face: "term", fill: M.text2, anchor: "middle" })}
+${type.run("Building my path through discipline, technology and continuous growth.", { x: cx, y: 216, size: 17, face: "term", fill: M.text, anchor: "middle" })}
+${typed(type, [{ t: "> follow the white rabbit", fill: M.g }], { x: cx - textWidth("> follow the white rabbit", "term", 16) / 2, y: 274, size: 16, id: "rabbit", begin: 0.6, perChar: 0.07 })}
+${fx.body}
+${term.front}`;
   return svgDocument({
-    width: W, height: H, type, style, defs: frame.defs,
+    width: W, height: H, type, defs: term.defs + fx.defs,
+    style: `${bg.style}${fx.style} .glowtxt { filter: url(#glow-strong); }`,
     title: "Discipline builds consistency. Consistency builds skill. Skill builds value.",
-    desc: "Building my path through discipline, technology and continuous growth.",
-    body: frame.body + body,
+    desc: "Building my path through discipline, technology and continuous growth. End of transmission.",
+    body,
   });
 }
 
@@ -528,19 +551,17 @@ function signature(t) {
 
 const ASSETS = {
   hero,
-  "project-hotelscout": (t) => featured(t, FEATURED[0]),
-  "project-forja": (t) => featured(t, FEATURED[1]),
+  "project-hotelscout": () => featured(FEATURED[0], 0),
+  "project-forja": () => featured(FEATURED[1], 1),
   "product-lines": productLines,
   stack: stackPanel,
   trajectory: pathPanel,
   signature,
-  ...Object.fromEntries(CTAS.map((c) => [c.file, (t) => cta(t, c)])),
+  ...Object.fromEntries(CTAS.map((c, i) => [c.file, () => cta(c, i)])),
 };
 
-for (const dir of ["hero", "modules", "panels", "ui"]) await rm(new URL(`assets/${dir}`, ROOT), { recursive: true, force: true });
-for (const t of Object.values(THEMES)) {
-  for (const [name, build] of Object.entries(ASSETS)) {
-    markId = 0;
-    await write(`assets/${t.name}/${name}.svg`, build(t));
-  }
+for (const dir of ["dark", "light", "hero", "modules", "panels", "ui"]) await rm(new URL(`assets/${dir}`, ROOT), { recursive: true, force: true });
+for (const [name, build] of Object.entries(ASSETS)) {
+  markId = 0;
+  await write(`assets/matrix/${name}.svg`, build());
 }
